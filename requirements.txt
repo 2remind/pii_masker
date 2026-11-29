@@ -1,0 +1,11 @@
+customtkinter
+tkinterdnd2
+pymupdf
+lxml
+openpyxl
+pillow
+
+# 시험·배포용
+pytest
+pywin32
+pyinstaller

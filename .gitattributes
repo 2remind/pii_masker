@@ -1,0 +1,6 @@
+# 시험 문서·그림은 줄바꿈 변환 없이 그대로 보관합니다.
+*.pdf binary
+*.xlsx binary
+*.hwpx binary
+*.png binary
+*.bat text eol=crlf

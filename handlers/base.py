@@ -1,0 +1,44 @@
+"""형식 처리기 공통 인터페이스: extract() → apply() → save() → strings()."""
+from core.model import METHODS
+
+
+class HandlerError(Exception):
+    """사용자에게 그대로 보여 줄 수 있는 오류 (원문을 담지 않습니다)."""
+
+
+class BaseHandler:
+    format_name = ""
+    allowed_methods = tuple(METHODS)
+
+    def __init__(self, path, options):
+        self.path = path
+        self.options = options
+        self.warnings = []
+        self.extra_names = set()    # 문서 정보 등에서 알게 된 이름
+
+    def warn(self, message):
+        if message not in self.warnings:
+            self.warnings.append(message)
+
+    def extract(self):
+        """탐지에 쓸 core.model.Document 를 만듭니다."""
+        raise NotImplementedError
+
+    def dedupe(self, detections):
+        """같은 곳을 두 번 가리키는 탐지를 정리합니다."""
+        return detections
+
+    def apply(self, detections, sweeper):
+        """대체값이 채워진 탐지 결과를 문서에 반영합니다."""
+        raise NotImplementedError
+
+    def save(self, out_path):
+        raise NotImplementedError
+
+    @classmethod
+    def strings(cls, path, options):
+        """저장한 결과 파일의 모든 글자 (잔존 검사용)."""
+        raise NotImplementedError
+
+    def close(self):
+        pass
