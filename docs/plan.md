@@ -387,7 +387,7 @@ pii_masker/
 ├─ tests/
 │  ├─ fixtures/               # 가상 데이터로 만든 시험 문서만 보관
 │  └─ test_*.py
-├─ docs/  (manual.md, history.md, plan.md)
+├─ docs/  (change.md, plan.md)
 ├─ images/screenshot.png
 ├─ README.md
 └─ version.json
@@ -429,7 +429,7 @@ pii_masker/
 | 2. 엑셀 처리기 | 1주 | XML 읽기·쓰기, 숨은 위치 처리, 잔존 검사 | 시험 문서에서 서식·그림 유지 + 정답 표 대비 재현율 목표 달성 |
 | 3. 한글 처리기 | 1.5주 | run 분할 대응, 음영 글자 모양, 미리보기 재생성 | 한글에서 오류 없이 열림 |
 | 4. PDF 처리기 | 1주 | 단어 좌표·표 인식, 영구 삭제, 메타데이터 정리 | 삭제 영역 글자 추출 불가 확인 |
-| 5. 화면·배포 | 1.5주 | 끌어다 놓기, 옵션, 검토 화면, 설정 저장, 업데이트 확인, 실행 파일, 설명서 | 배포용 실행 파일 + README·manual·history·screenshot |
+| 5. 화면·배포 | 1.5주 | 끌어다 놓기, 옵션, 검토 화면, 설정 저장, 업데이트 확인, 실행 파일, 설명서 | 배포용 실행 파일 + README·change·screenshot |
 | 6. 선택 기능 | 별도 | `.xls`·`.hwp` 변환, OCR, 이미지 가리기, 인공지능 이름 인식 | 단계별 판단 |
 
 **품질 목표**(시험 문서 정답 표 기준)
