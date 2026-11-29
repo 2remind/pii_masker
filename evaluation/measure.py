@@ -16,7 +16,8 @@ from evaluation.corpus import ANSWERS, ROOT, SETS, check, read_answers
 from evaluation.extract import extract
 from evaluation.scoring import classify, normalize, score
 
-REPORTS = {"corpus": "recall_result.md", "holdout": "recall_holdout_result.md"}
+REPORTS = {"corpus": "recall_result.md", "holdout": "recall_holdout_result.md",
+           "holdout2": "recall_holdout2_result.md"}
 GROUPS = {"format": "형식 항목(번호·이메일)", "labeled": "항목명이 있는 값",
           "repeat": "확인된 이름의 반복", "body_title": "본문 이름 (호칭·직위 있음)",
           "body_bare": "본문 이름 (호칭 없음)"}

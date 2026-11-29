@@ -3,7 +3,7 @@ import re
 
 import pymupdf
 
-from core.detectors.context import headerish
+from core.detectors.context import headerish, is_header
 from core.model import Cell, Document, TextUnit
 from handlers.base import BaseHandler, HandlerError
 
@@ -87,13 +87,45 @@ def _rows(pieces):
     return [(y, sorted(row, key=lambda p: p[0][1].x0)) for y, row in rows]
 
 
-def _header_columns(row):
-    """머리글 줄이면 (열 경계 x 목록, 머리글 폭), 아니면 None."""
+def _text(piece):
+    return _join([piece])[0].strip()
+
+
+def _tabular(rows, index):
+    """항목명을 몰라도 명단의 머리글로 볼 줄: 짧은 낱말 3칸 이상이고
+    바로 아래 3줄 이상이 비슷한 칸 수로 이어집니다."""
+    row = rows[index][1]
+    texts = [_text(piece) for piece in row]
+    if len(row) < 3 or len(rows) < index + 4 or any(
+            len(t) > 10 or any(c.isdigit() for c in t) for t in texts):
+        return False
+    previous, size = rows[index][0], row[0][0][2]
+    for center, below in rows[index + 1:index + 4]:
+        if len(below) < len(row) - 1 or center - previous > size * 3:
+            return False
+        previous = center
+    return True
+
+
+def _header_columns(rows, index, by_shape=False):
+    """머리글 줄이면 (머리글 칸의 (왼쪽, 오른쪽) 목록, 머리글 폭), 아니면 None.
+    by_shape: 아는 항목명이 없어도 모양이 명단이면 인정합니다."""
+    row = rows[index][1]
     if len(row) < 2:
         return None
-    if not headerish([_join([piece])[0].strip() for piece in row]):
-        return None
+    texts = [_text(piece) for piece in row]
     spans = [_span(piece) for piece in row]
+
+    def below(i):
+        if index + 1 >= len(rows):
+            return None
+        left, right = spans[i]
+        return next((_text(piece) for piece in rows[index + 1][1]
+                     if min(right, _span(piece)[1]) > max(left, _span(piece)[0])), None)
+
+    if not is_header(texts, lambda i: texts[i + 1] if i + 1 < len(texts) else None, below) \
+            and not (by_shape and _tabular(rows, index)):
+        return None
     return spans, spans[-1][1] - spans[0][0]
 
 
@@ -289,7 +321,7 @@ class PdfHandler(BaseHandler):
         carry, self.list_carry = self.list_carry, None
         count, index = 0, 0
         while index < len(rows):
-            header = _header_columns(rows[index][1])
+            header = _header_columns(rows, index, by_shape=True)
             if header:
                 spans, width = header
                 head_cells = []
@@ -311,7 +343,7 @@ class PdfHandler(BaseHandler):
             end = start
             while end < len(rows):
                 center, row = rows[end]
-                if (center - previous > row[0][0][2] * 3 or _header_columns(row)
+                if (center - previous > row[0][0][2] * 3 or _header_columns(rows, end)
                         or (len(row) == 1 and row[0][-1][1].x1 - row[0][0][1].x0 > width * 0.6)):
                     break
                 previous, end = center, end + 1

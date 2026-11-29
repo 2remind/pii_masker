@@ -3,6 +3,8 @@ import re
 from functools import lru_cache
 
 from core import data
+from core.detectors.columns import (LONG_COLUMN, is_name_column, is_non_person_title,
+                                    name_shape)
 from core.detectors.values import find_values, is_plain_name
 from core.model import HIGH, MEDIUM, Detection
 from core.normalize import compact, normalize_label
@@ -10,7 +12,6 @@ from core.patterns_util import parse_date, plausible_birth
 
 TOTAL_WORDS = {"계", "합계", "소계", "총계"}
 _DATE_HEADER = ("일", "날짜", "기간", "일시")
-_COMMON_SURNAME = 9     # surnames.txt 의 상대 빈도가 이 이상인 흔한 성
 
 
 # ───────────── 라벨 판별 ─────────────
@@ -61,6 +62,37 @@ def headerish(texts):
     if not labels or len(words) / len(texts) < 0.6:
         return False
     return not all(is_weak(label) for _, label in labels) or not any(map(_is_person_cell, texts))
+
+
+def _has_value(type_, label, text):
+    """text 가 그 항목의 확실한 값인지."""
+    return any(confidence >= HIGH for _, _, confidence
+               in find_values(type_, text, _value_mode(label, "cell")))
+
+
+def is_header(texts, right, below):
+    """머리글 줄인지. texts: 줄의 칸 글자(왼쪽부터),
+    right(i)·below(i): i번째 칸의 오른쪽·아래 칸 글자 (없으면 None)"""
+    labelled = [(i, cell_label(t)) for i, t in enumerate(texts) if cell_label(t)]
+    if not labelled or len(texts) < 2:
+        return False
+    for i, (type_, label) in labelled:
+        neighbor = right(i)
+        if neighbor is None or cell_label(neighbor) or _is_header_word(neighbor):
+            continue
+        if _has_value(type_, label, neighbor):
+            return False        # '성명 | 홍길동' 처럼 오른쪽에 값이 있는 서식 줄
+    strong = [(i, found) for i, found in labelled if not is_weak(found[1])]
+    if not strong:
+        # 직위 낱말만 있는 줄은 데이터 줄일 수 있어 머리글 모양일 때만 인정합니다.
+        return headerish(texts)
+    if len(labelled) >= 2 or headerish(texts):
+        return True
+    if len(texts) >= 3:
+        i, (type_, label) = strong[0]
+        value = below(i)
+        return value is not None and _has_value(type_, label, value)
+    return False
 
 
 def _is_person_cell(text):
@@ -158,28 +190,14 @@ class _Table:
 
     def is_header_row(self, row):
         filled = self.filled(row)
-        labelled = [c for c in filled if self.label(c)]
-        if not labelled or len(filled) < 2:
-            return False
-        for cell in labelled:
-            neighbor = self.right_of(cell)
-            if neighbor is None or self.label(neighbor) or _is_header_word(self.text(neighbor)):
-                continue
-            if any(self.detections(neighbor, *self.label(cell), minimum=HIGH)):
-                return False
-        texts = [self.text(c) for c in filled]
-        strong = [c for c in labelled if not is_weak(self.label(c)[1])]
-        if not strong:
-            # 직위 낱말만 있는 줄은 데이터 줄일 수 있어 머리글 모양일 때만 인정합니다.
-            return headerish(texts)
-        if len(labelled) >= 2 or headerish(texts):
-            return True
-        if len(filled) >= 3:
-            cell = strong[0]
-            below = self.at.get((cell.row + cell.rowspan, cell.col))
-            return below is not None and any(
-                self.detections(below, *self.label(cell), minimum=HIGH))
-        return False
+
+        def text_of(cell):
+            return None if cell is None else self.text(cell)
+
+        return is_header(
+            [self.text(c) for c in filled],
+            lambda i: text_of(self.right_of(filled[i])),
+            lambda i: text_of(self.at.get((filled[i].row + filled[i].rowspan, filled[i].col))))
 
 
 def _horizontal(table, cell, type_, label):
@@ -234,30 +252,88 @@ def _column(table, header, headers):
         row += 1
 
 
-def _looks_like_person(text):
-    word = text.strip()
-    return (len(word) == 3 and data.surnames().get(word[0], 0) >= _COMMON_SURNAME
-            and bool(re.fullmatch(r"[가-힣]{3}", word))
-            and word not in data.common_words() and word not in data.stopwords())
+def _suffix_name_label(label):
+    """'상 이름'처럼 끝말만 '이름'인 항목명."""
+    return label.endswith("이름") and label not in data.label_types()
 
 
 def _vertical(table, header_row, headers):
-    """③ 머리글 행 아래 열 전체. 항목명을 모르는 열도 대부분이 사람 이름이면 처리합니다."""
+    """③ 머리글 행 아래 열 전체."""
     for cell in table.filled(header_row):
-        if table.label(cell):
-            type_, label = table.label(cell)
-            for target in _column(table, cell, headers):
-                yield from table.detections(target, type_, label)
+        if not table.label(cell):
             continue
-        values = [c for c in _column(table, cell, headers) if table.text(c).strip()]
-        people = [c for c in values if _looks_like_person(table.text(c))]
-        distinct = {table.text(c).strip() for c in people}
-        if len(people) >= 3 and len(people) >= len(values) * 0.8 \
-                and len(distinct) >= len(people) * 0.8:
-            for target in people:
-                for found, _ in table.detections(target, "name", ""):
-                    found.confidence, found.reason = MEDIUM, "이름이 모인 열"
-                    yield found, ""
+        type_, label = table.label(cell)
+        targets = list(_column(table, cell, headers))
+        if _suffix_name_label(label):
+            values = [table.text(c) for c in targets if table.text(c).strip()]
+            people = sum(name_shape(v) == "plain" for v in values)
+            if people < len(values) * 0.5:
+                continue        # 내용이 사람 이름이 아니면 성명 열이 아닙니다.
+        for target in targets:
+            yield from table.detections(target, type_, label)
+
+
+def _blocks(table):
+    """합계 줄, 빈 줄 3개, 병합된 구역 제목에서 나눈 (줄 번호 목록)들."""
+    block, previous = [], None
+    for row in sorted(table.rows):
+        filled = table.filled(row)
+        if not filled:
+            continue
+        total = any(compact(table.text(c)) in TOTAL_WORDS for c in filled)
+        section = len(filled) == 1 and filled[0].colspan >= 2
+        if block and (total or section or row - previous > 3):
+            yield block
+            block = []
+        if not total and not section:
+            block.append(row)
+        previous = row
+    if block:
+        yield block
+
+
+def _title_length(table, cells):
+    """열의 위쪽에서 제목에 해당하는 칸 수."""
+    top = table.text(cells[0])
+    in_title_row = any(cell_label(table.text(c)) or _is_header_word(table.text(c))
+                       for c in table.filled(cells[0].row))
+    if not in_title_row and name_shape(top) == "plain" and not is_non_person_title(top):
+        return 0
+    length = 1
+    while length < len(cells) and not name_shape(table.text(cells[length])):
+        length += 1
+    return length
+
+
+def _name_columns(table):
+    """④ 항목명을 몰라도 내용으로 보아 사람 이름이 모인 열."""
+    for block in _blocks(table):
+        columns = {}
+        for row in block:
+            for cell in table.filled(row):
+                # 넓게 병합된 칸(제목)과 긴 글(안내문)은 열의 값이 아닙니다.
+                if cell.colspan <= 2 and len(table.text(cell).strip()) <= 20:
+                    columns.setdefault(cell.col, []).append(cell)
+        for cells in columns.values():
+            start = _title_length(table, cells)
+            titles = [table.text(c) for c in cells[:start]]
+            if any(is_non_person_title(t) or (cell_label(t) or ("name",))[0] != "name"
+                   for t in titles):
+                continue
+            body = cells[start:]
+            if not is_name_column([table.text(c) for c in body]):
+                continue
+            # 짧은 열(서식의 값 칸 등)에서는 성씨로 시작하는 이름만 처리합니다.
+            wanted = ("plain", "other") if len(body) >= LONG_COLUMN else ("plain",)
+            for cell in body:
+                if name_shape(table.text(cell)) in wanted:
+                    for _, _, uid in table.parts[id(cell)]:
+                        unit = table.doc.units[uid].text
+                        value = re.sub(r"\s*\([^)]*\)\s*$", "", unit).strip()
+                        if value:
+                            at = unit.index(value)
+                            yield Detection(uid, at, at + len(value), "name", MEDIUM,
+                                            "이름이 모인 열", value), ""
 
 
 def _same_row_births(table, headers, named_units):
@@ -294,6 +370,8 @@ def detect_context(doc):
         headers = ({r for r in table.rows if table.is_header_row(r)}
                    if grid.vertical else set())
         tables.append((table, headers))
+        if grid.vertical:
+            results.extend(_name_columns(table))
         for row in sorted(table.rows):
             if row in headers:
                 results.extend(_vertical(table, row, headers))

@@ -1,7 +1,8 @@
 """가상 서식과 정답 표를 만듭니다.
 
     python -m evaluation.corpus            # 개발용: tests/fixtures/corpus
-    python -m evaluation.corpus holdout    # 검증용: tests/fixtures/holdout
+    python -m evaluation.corpus holdout    # 1차 검증용: tests/fixtures/holdout
+    python -m evaluation.corpus holdout2   # 2차 검증용: tests/fixtures/holdout2
 """
 import csv
 import os
@@ -9,7 +10,7 @@ import shutil
 import sys
 import tempfile
 
-from evaluation import forms_hwpx, forms_pdf, forms_xlsx, holdout
+from evaluation import forms_hwpx, forms_pdf, forms_xlsx, holdout, holdout2
 from evaluation.extract import extract
 from evaluation.people import People
 from evaluation.plant import Sheet
@@ -23,10 +24,12 @@ _COLUMNS = ["문서", "유형", "구분", "이름 변형", "서식 위치", "값
 NEUTRAL = "neutral"
 SEED = 20261129
 HOLDOUT_DIR = os.path.join(ROOT, "tests", "fixtures", "holdout")
+HOLDOUT2_DIR = os.path.join(ROOT, "tests", "fixtures", "holdout2")
 FORMS = (forms_xlsx.FORMS, forms_hwpx.FORMS, forms_pdf.DRAWN, forms_pdf.EXPORTED)
 # 이름: (폴더, 난수 씨앗, 서식)
 SETS = {"corpus": (CORPUS_DIR, SEED, FORMS),
-        "holdout": (HOLDOUT_DIR, holdout.SEED, holdout.FORMS)}
+        "holdout": (HOLDOUT_DIR, holdout.SEED, holdout.FORMS),
+        "holdout2": (HOLDOUT2_DIR, holdout2.SEED, holdout2.FORMS)}
 
 
 def build(folder, seed=SEED, with_excel=True, forms=FORMS):

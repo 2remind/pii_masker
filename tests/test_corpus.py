@@ -1,6 +1,8 @@
 import collections
 
-from evaluation import holdout
+import pytest
+
+from evaluation import holdout, holdout2
 from evaluation.corpus import build, check
 
 
@@ -17,8 +19,9 @@ def test_corpus_is_reproducible(tmp_path):
     assert [s.items for s in first] == [s.items for s in second]
 
 
-def test_holdout_documents_have_correct_answers(tmp_path):
-    sheets = build(str(tmp_path), holdout.SEED, with_excel=False, forms=holdout.FORMS)
+@pytest.mark.parametrize("module", [holdout, holdout2])
+def test_holdout_documents_have_correct_answers(tmp_path, module):
+    sheets = build(str(tmp_path), module.SEED, with_excel=False, forms=module.FORMS)
     formats = collections.Counter(s.filename.rsplit(".", 1)[1] for s in sheets)
     assert formats == {"xlsx": 8, "hwpx": 8, "pdf": 4}
     assert check(str(tmp_path)) == {}

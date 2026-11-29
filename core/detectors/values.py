@@ -39,7 +39,7 @@ def _digits(text):
     return sum(c.isdigit() for c in text)
 
 
-def _is_rejected_word(word):
+def is_rejected_word(word):
     return (word in data.stopwords() or word in data.titles()
             or normalize_label(word) in data.label_types()
             or normalize_label(word) in data.label_set("header_words"))
@@ -55,10 +55,10 @@ def _name_remainder_ok(rest):
 
 def is_plain_name(word):
     return (2 <= len(word) <= 4 and data.has_surname(word)
-            and word not in data.common_words() and not _is_rejected_word(word))
+            and word not in data.common_words() and not is_rejected_word(word))
 
 
-def _word_names(part):
+def word_names(part):
     """여러 낱말로 된 값. 반환: [(시작, 끝, 신뢰도)] 또는 해당 없으면 None."""
     match = _WORDS.fullmatch(part)
     if not match:
@@ -75,7 +75,7 @@ def _word_names(part):
     if not 4 <= sum(map(len, words)) <= 12:
         return None
     for word in words:
-        if (word in data.common_words() or _is_rejected_word(word)
+        if (word in data.common_words() or is_rejected_word(word)
                 or (len(word) >= 3 and word.endswith(_ORG_ENDINGS))):
             return None
     return [(match.start(1), match.end(1), MEDIUM)]
@@ -88,7 +88,7 @@ def _names(segment, mode):
     for part in _NAME_SPLIT.split(segment):
         offset, position = position, position + len(part) + 1
         if not weak and not soft:
-            several = _word_names(part)
+            several = word_names(part)
             if several:
                 for start, end, confidence in several:
                     yield offset + start, offset + end, confidence
@@ -100,7 +100,7 @@ def _names(segment, mode):
         word = compact(value)
         korean = "가" <= word[0] <= "힣"
         if korean:
-            if _is_rejected_word(word):
+            if is_rejected_word(word):
                 continue
             if not soft and " " not in value and not _name_remainder_ok(part[match.end():]):
                 continue
