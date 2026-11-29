@@ -61,13 +61,6 @@
 
 ## 🛠 개발
 
-```
-pip install -r requirements.txt
-python pii_masker.py        # 실행
-python -m pytest            # 시험
-build.bat                   # 실행 파일 만들기 (dist\pii_masker.exe)
-```
-
 | 폴더·파일 | 내용 |
 |---|---|
 | `pii_masker.py` | 화면 |
