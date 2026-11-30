@@ -1,6 +1,7 @@
 """가상 데이터로 시험 문서를 만듭니다. 실제 개인정보는 쓰지 않습니다."""
 import datetime as dt
 import io
+import os
 import re
 import zipfile
 from xml.sax.saxutils import escape
@@ -184,28 +185,37 @@ def make_hwpx(path, body=None, extra_parts=()):
 
 
 # ───────────────────────── PDF ─────────────────────────
-def pdf_text(page, x, y, text, size=11):
-    page.insert_text((x, y), text, fontname="korea", fontsize=size)
+def pdf_text(page, x, y, text, size=11, **kw):
+    page.insert_text((x, y), text, fontname="korea", fontsize=size, **kw)
+
+
+def _first_page_text(page, dy=0, **kw):
+    """make_pdf 첫 쪽의 글자를 (0, dy)만큼 옮겨 적습니다."""
+    def put(x, y, text, size=11):
+        pdf_text(page, x, y + dy, text, size, **kw)
+    put(72, 60, "학생 상담 신청서", 16)
+    rows = [["성명", NAME1, "연락처", PHONE], ["주민등록번호", RRN, "비고", "교육과정"]]
+    xs = [72, 160, 300, 370, 520]
+    ys = [90, 115, 140]
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            put(xs[c] + 5, ys[r] + 17, text)
+    put(72, 180, f"{NAME1} 학생은 상담을 신청합니다.")
+    put(72, 200, f"이메일: {EMAIL}  접수 완료")
+    put(72, 240, "보호자")
+    put(250, 240, NAME2)
 
 
 def make_pdf(path, rotation=0):
     doc = pymupdf.open()
     page = doc.new_page()
-    pdf_text(page, 72, 60, "학생 상담 신청서", 16)
-    rows = [["성명", NAME1, "연락처", PHONE], ["주민등록번호", RRN, "비고", "교육과정"]]
     xs = [72, 160, 300, 370, 520]
     ys = [90, 115, 140]
     for y in ys:
         page.draw_line((xs[0], y), (xs[-1], y))
     for x in xs:
         page.draw_line((x, ys[0]), (x, ys[-1]))
-    for r, row in enumerate(rows):
-        for c, text in enumerate(row):
-            pdf_text(page, xs[c] + 5, ys[r] + 17, text)
-    pdf_text(page, 72, 180, f"{NAME1} 학생은 상담을 신청합니다.")
-    pdf_text(page, 72, 200, f"이메일: {EMAIL}  접수 완료")
-    pdf_text(page, 72, 240, "보호자")
-    pdf_text(page, 250, 240, NAME2)
+    _first_page_text(page)
     page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 190, 300, 205),
                       "uri": "mailto:" + EMAIL})
     page.add_text_annot((400, 300), f"{NAME3} 확인")
@@ -220,4 +230,27 @@ def make_pdf(path, rotation=0):
     doc.embfile_add("원본.txt", f"{NAME1} {RRN}".encode("utf-8"))
     doc.save(path)
     doc.close()
+    return path
+
+
+def make_scan_pdf(path, rotation=0, searchable=False, misaligned=False):
+    """make_pdf 첫 쪽을 200dpi 회색조 그림으로 담은 스캔 PDF. 둘째 쪽은 빈 스캔 쪽."""
+    source = pymupdf.open(make_pdf(str(path) + ".src.pdf"))
+    pix = source[0].get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)
+    data = pix.tobytes("png")
+    source.close()
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_image(page.rect, stream=data)
+    if searchable:
+        _first_page_text(page, dy=300 if misaligned else 0, render_mode=3)
+    blank = doc.new_page()
+    gray = io.BytesIO()
+    Image.new("L", (200, 200), 120).save(gray, "PNG")
+    blank.insert_image(blank.rect, stream=gray.getvalue())
+    if rotation:
+        page.set_rotation(rotation)
+    doc.save(path)
+    doc.close()
+    os.remove(str(path) + ".src.pdf")
     return path
