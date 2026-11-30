@@ -1,6 +1,11 @@
 """시험용 도우미. 모든 값은 가상 데이터입니다."""
+import pytest
+
 from core.engine import detect
 from core.model import Cell, Document, Options, TextUnit
+from handlers import ocr
+
+needs_ocr = pytest.mark.skipif(not ocr.available(), reason="한국어 OCR 없음")
 
 
 def text_doc(*texts):
