@@ -1,4 +1,5 @@
 """PDF: 글자 좌표를 찾아 영구 삭제(redaction)합니다. 가명·부분 가리기는 지원하지 않습니다."""
+import inspect
 import re
 
 import pymupdf
@@ -8,6 +9,9 @@ from core.model import Cell, Document, TextUnit
 from handlers.base import BaseHandler, HandlerError
 
 _GAP = 2.5      # 글자 크기의 이 배수보다 벌어지면 다른 덩어리로 봅니다.
+# PyMuPDF 2.x 의 AI 배치 분석은 테두리 없는 명단을 표로 잘못 묶어 이름이 남습니다. 선 기준으로만 찾습니다.
+_TABLE_OPTIONS = {"use_layout": False} \
+    if "use_layout" in inspect.signature(pymupdf.table.find_tables).parameters else {}
 
 
 def _lines(page):
@@ -263,7 +267,7 @@ class PdfHandler(BaseHandler):
             self.warn("그림 안의 글자·사진은 처리하지 않았습니다.")
         used = set()
         try:
-            tables = page.find_tables().tables
+            tables = page.find_tables(**_TABLE_OPTIONS).tables
         except Exception:
             tables = []
             self.warn(f"{label}: 표 구조를 분석하지 못했습니다.")
