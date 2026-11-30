@@ -2,6 +2,7 @@ import openpyxl
 
 from core.model import Options
 from evaluation.measure import rate, run_document
+from evaluation.scan import judge
 from evaluation.scoring import Item, probes_for
 
 
@@ -32,3 +33,9 @@ def test_run_document_scores_the_saved_result(tmp_path):
 def test_rate_text():
     assert rate(0, 0) == "-"
     assert rate(99, 100) == "99.0% (99/100)"
+
+
+def test_judge_counts_remaining_hardest_first():
+    items = [item("홍길동", "labeled"), item("홍길동", "body_bare")]
+    results = {i.group: ok for i, ok in judge(items, {items[0].probes[0]: 1})}
+    assert results == {"body_bare": False, "labeled": True}
