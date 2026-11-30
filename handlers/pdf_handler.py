@@ -3,9 +3,10 @@ import inspect
 import re
 
 import pymupdf
+from PIL import Image
 
 from core.detectors.context import headerish, is_header
-from core.model import Cell, Document, TextUnit
+from core.model import Cell, Document, TextUnit, type_label
 from handlers import ocr, scan
 from handlers.base import BaseHandler, HandlerError
 
@@ -15,6 +16,8 @@ _TABLE_OPTIONS = {"use_layout": False} \
     if "use_layout" in inspect.signature(pymupdf.table.find_tables).parameters else {}
 NO_OCR = ("이 PC에 한국어 문자 인식이 없어 스캔 쪽을 처리할 수 없습니다. "
           "Windows 설정 → 시간 및 언어 → 언어 → 한국어 → 언어 옵션 → 광학 문자 인식을 설치하세요.")
+NOT_CONFIRMED = "스캔 쪽은 확인 화면에서 확인해야 저장할 수 있습니다."
+_DARK = 64      # 지운 자리 검사: 이보다 어두우면 채움 색으로 봅니다.
 
 
 def _lines(page):
@@ -246,6 +249,7 @@ class PdfHandler(BaseHandler):
         removed_notes = False
         self.scan_pages = {}        # 쪽 번호 -> ocr.ScanPage
         self.invisible = set()      # 결과에서 글자층을 지울 쪽
+        self.confirmed = None       # 확인 화면에서 확정한 상자
         scans = [n for n, page in enumerate(self.pdf) if scan.is_scan_page(page)]             if self.use_ocr else []
         if scans:
             if not ocr.available():
@@ -277,7 +281,7 @@ class PdfHandler(BaseHandler):
 
     def _read_scan(self, number, page):
         """스캔 쪽: 표 분석 없이 OCR 줄을 표 밖 글자와 같은 방식으로 읽습니다."""
-        self.scan_pages[number] = result = ocr.read_page(page)
+        self.scan_pages[number] = result = ocr.read_page(page, self.rotations[number])
         if scan.has_text(page):
             self.invisible.add(number)
         self.table_carry = None
@@ -433,9 +437,121 @@ class PdfHandler(BaseHandler):
             keep.add(id(d))
         return [d for d in detections if id(d) in keep]
 
+    # ───────────────────────── 스캔 쪽 ─────────────────────────
+    def _scan_rects(self, scan_page, chars):
+        """OCR 글자 상자 → 여백을 넣고 회전 0 쪽 좌표로 옮긴 가림 사각형."""
+        return [scan_page.to_page(ocr.pad(r)) for r in self._merge(chars)]
+
+    def _scan_hits(self, scan_page, sweeper):
+        """OCR 줄에서 다시 찾은 원문의 (사각형, 유형) 목록."""
+        for line in scan_page.lines:
+            text, chars = _join([line])
+            for start, end, type_ in sweeper.find(text):
+                yield self._scan_rects(scan_page, chars[start:end]), type_
+
+    def propose_boxes(self, detections, sweeper):
+        """스캔 쪽에서 가릴 곳으로 제안하는 상자: 탐지 결과와 다시 검색한 결과."""
+        boxes = []
+        for d in detections:
+            if not d.selected or not self.is_scan_unit(d.unit_id):
+                continue
+            number, chars = self.boxes[d.unit_id]
+            boxes += [scan.ScanBox(number, rect, source="detected", type=d.type, detection=d)
+                      for rect in self._scan_rects(self.scan_pages[number], chars[d.start:d.end])]
+        for number, scan_page in sorted(self.scan_pages.items()):
+            for rects, type_ in self._scan_hits(scan_page, sweeper):
+                for rect in rects:
+                    if not any(b.page == number and rect in b.rect + (-1, -1, 1, 1)
+                               for b in boxes):
+                        boxes.append(scan.ScanBox(number, rect, source="swept", type=type_))
+        return boxes
+
+    def _renderer(self, number):
+        def image(zoom):
+            page = self.pdf[number]
+            page.set_rotation(self.rotations[number])
+            try:
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+            finally:
+                page.set_rotation(0)
+            return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        return image
+
+    def scan_views(self, boxes):
+        """확인 화면에 넘길 스캔 쪽 목록."""
+        return [scan.ScanView(number, self.rotations[number],
+                              (self.pdf[number].rect.width, self.pdf[number].rect.height),
+                              [b for b in boxes if b.page == number], self._renderer(number))
+                for number in sorted(self.scan_pages)]
+
+    def confirm(self, boxes, detections):
+        """확인 화면의 결과. 상자가 모두 꺼진 탐지는 처리 대상에서 뺍니다."""
+        self.confirmed = boxes
+        for d in detections:
+            own = [b.on for b in boxes if b.detection is d]
+            if own:
+                d.selected = any(own)
+
+    @staticmethod
+    def _erased(doc, page, rect):
+        """그 자리가 채움 색으로 보이고, 아래 그림의 점도 지워졌는지."""
+        inner = rect + (1, 1, -1, -1)
+        if inner.is_empty:
+            inner = pymupdf.Rect(rect)
+        inner &= page.rect
+        if inner.is_empty:
+            return True
+        pix = page.get_pixmap(dpi=ocr.OCR_DPI, colorspace=pymupdf.csGRAY, clip=inner)
+        if sum(v < _DARK for v in pix.samples) < len(pix.samples) * 0.98:
+            return False
+        for info in page.get_image_info(xrefs=True):
+            matrix = pymupdf.Matrix(info["transform"])
+            covered = inner & pymupdf.Rect(info["bbox"])
+            if not info["xref"] or not matrix.is_rectilinear or covered.is_empty:
+                continue
+            unit = covered * ~matrix
+            image = pymupdf.Pixmap(doc, info["xref"])
+            # 경계의 한 점씩은 보간 때문에 빼고 봅니다.
+            area = pymupdf.IRect(int(unit.x0 * image.width) + 1, int(unit.y0 * image.height) + 1,
+                                 int(unit.x1 * image.width), int(unit.y1 * image.height))
+            area &= image.irect
+            if area.is_empty:
+                continue
+            samples, n = image.samples, image.n
+            rows = b"".join(samples[y * image.stride + area.x0 * n:y * image.stride + area.x1 * n]
+                            for y in range(area.y0, area.y1))
+            if any(max(rows[k::n]) - min(rows[k::n]) > 8 for k in range(n)):
+                return False
+        return True
+
+    def verify(self, path, sweeper):
+        """저장한 파일의 스캔 쪽 검사. 문제 문구에는 원문을 넣지 않습니다."""
+        if not self.scan_pages:
+            return []
+        problems, left = [], {}
+        confirmed = self.confirmed or []
+        with pymupdf.open(path) as doc:
+            for number in sorted(self.scan_pages):
+                page = doc[number]
+                page.set_rotation(0)
+                if scan.has_text(page):
+                    problems.append("스캔 쪽에 글자층이 남아 있습니다.")
+                here = [b for b in confirmed if b.page == number]
+                if not all(self._erased(doc, page, b.rect) for b in here if b.on):
+                    problems.append("가린 자리가 지워지지 않았습니다.")
+                off = [b.rect for b in here if not b.on]
+                again = ocr.read_page(page, self.rotations[number])
+                for rects, type_ in self._scan_hits(again, sweeper):
+                    if not any(r.intersects(o) for r in rects for o in off):
+                        left[type_] = left.get(type_, 0) + 1
+        if left:
+            summary = ", ".join(f"{type_label(t)} {n}곳" for t, n in left.items())
+            problems.append(f"잔존 검사에서 원문이 남아 있어 저장하지 않았습니다. ({summary})")
+        return list(dict.fromkeys(problems))
+
     # ───────────────────────── 쓰기 ─────────────────────────
     @staticmethod
-    def _rectangles(boxes):
+    def _merge(boxes):
         """이어진 글자 상자를 줄마다 하나의 사각형으로."""
         result = []
         for box in boxes:
@@ -445,22 +561,36 @@ class PdfHandler(BaseHandler):
                 result[-1] |= box
             else:
                 result.append(pymupdf.Rect(box))
-        # 위아래·이웃 글자가 함께 지워지지 않도록 살짝 줄입니다.
+        return result
+
+    @classmethod
+    def _rectangles(cls, boxes):
+        """글자 PDF 의 가림 사각형. 위아래·이웃 글자가 함께 지워지지 않도록 살짝 줄입니다."""
         return [pymupdf.Rect(r.x0 + 0.5, r.y0 + r.height * 0.15,
-                             r.x1 - 0.5, r.y1 - r.height * 0.15) for r in result]
+                             r.x1 - 0.5, r.y1 - r.height * 0.15) for r in cls._merge(boxes)]
 
     def apply(self, detections, sweeper):
+        if self.scan_pages and self.confirmed is None:
+            raise HandlerError(NOT_CONFIRMED)
         pages = {}
         for d in detections:
-            if d.selected:
+            if d.selected and not self.is_scan_unit(d.unit_id):
                 number, boxes = self.boxes[d.unit_id]
                 pages.setdefault(number, []).extend(self._rectangles(boxes[d.start:d.end]))
         # 표·줄로 나누는 과정에서 놓친 같은 글자도 찾습니다.
         for number, page in enumerate(self.pdf):
+            if number in self.scan_pages:
+                continue
             for chars in _lines(page):
                 text, boxes = _join([chars])
                 for start, end, _ in sweeper.find(text):
                     pages.setdefault(number, []).extend(self._rectangles(boxes[start:end]))
+        # 스캔 쪽은 확인 화면에 켜져 있던 상자만 그대로 지웁니다.
+        for box in self.confirmed or []:
+            if box.on:
+                pages.setdefault(box.page, []).append(box.rect)
+        for number in self.invisible:
+            scan.remove_text(self.pdf[number])
         for number, rectangles in pages.items():
             page = self.pdf[number]
             for rect in rectangles:

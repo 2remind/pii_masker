@@ -40,5 +40,9 @@ class BaseHandler:
         """저장한 결과 파일의 모든 글자 (잔존 검사용)."""
         raise NotImplementedError
 
+    def verify(self, path, sweeper):
+        """형식별 추가 검사. 문제가 있으면 안내 문구 목록 (원문을 담지 않습니다)."""
+        return []
+
     def close(self):
         pass

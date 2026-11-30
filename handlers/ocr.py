@@ -3,7 +3,7 @@ import asyncio
 import math
 import re
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pymupdf
 from PIL import Image
@@ -126,23 +126,34 @@ class ScanPage:
     angle: float
     center: tuple[float, float]
     lines: list
+    matrix: pymupdf.Matrix = field(default_factory=lambda: pymupdf.Matrix(1, 1))  # 읽은 방향 → 회전 0
 
     def to_page(self, rect: pymupdf.Rect) -> pymupdf.Rect:
-        """OCR 좌표의 상자를 쪽 기울기만큼 시계 방향으로 돌려 감싸는 사각형으로."""
+        """OCR 좌표의 상자를 기울기만큼 시계 방향으로 돌리고 회전 0 쪽 좌표의 사각형으로."""
         theta = math.radians(self.angle)
         cos, sin = math.cos(theta), math.sin(theta)
         cx, cy = self.center
         points = [(cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos)
                   for x in (rect.x0, rect.x1) for y in (rect.y0, rect.y1)]
-        return pymupdf.Rect(min(p[0] for p in points), min(p[1] for p in points),
-                            max(p[0] for p in points), max(p[1] for p in points))
+        upright = pymupdf.Rect(min(p[0] for p in points), min(p[1] for p in points),
+                               max(p[0] for p in points), max(p[1] for p in points))
+        return upright * self.matrix
 
 
-def read_page(page: pymupdf.Page) -> ScanPage:
-    """회전 0 상태의 쪽을 그림으로 만들어 읽습니다."""
-    result = recognize(render(page))
-    return ScanPage(page.number, result.angle, (page.rect.width / 2, page.rect.height / 2),
-                    to_lines(result, 72 / OCR_DPI))
+def read_page(page: pymupdf.Page, rotation: int = 0) -> ScanPage:
+    """회전 0 상태의 쪽을 받아 읽습니다. rotation(원래 쪽 회전)이 있으면 보이는 방향과
+    저장된 방향을 모두 읽어 더 많이 읽힌 쪽을 씁니다. 끝나면 쪽 회전은 0 입니다."""
+    best = None
+    for turn in dict.fromkeys((rotation % 360, 0)):
+        page.set_rotation(turn)
+        result = recognize(render(page))
+        score = sum(len(word[0]) ** 2 for line in result.lines for word in line)
+        if best is None or score > best[0]:
+            center = (page.rect.width / 2, page.rect.height / 2)
+            best = score, result, center, pymupdf.Matrix(page.derotation_matrix)
+    page.set_rotation(0)
+    _, result, center, matrix = best
+    return ScanPage(page.number, result.angle, center, to_lines(result, 72 / OCR_DPI), matrix)
 
 
 def pad(rect: pymupdf.Rect) -> pymupdf.Rect:

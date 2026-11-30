@@ -244,13 +244,32 @@ def make_scan_pdf(path, rotation=0, searchable=False, misaligned=False):
     page.insert_image(page.rect, stream=data)
     if searchable:
         _first_page_text(page, dy=300 if misaligned else 0, render_mode=3)
+    if rotation:                    # 새 쪽을 만들면 앞 쪽 객체를 쓸 수 없어 먼저 돌립니다.
+        page.set_rotation(rotation)
     blank = doc.new_page()
     gray = io.BytesIO()
     Image.new("L", (200, 200), 120).save(gray, "PNG")
     blank.insert_image(blank.rect, stream=gray.getvalue())
-    if rotation:
-        page.set_rotation(rotation)
     doc.save(path)
     doc.close()
     os.remove(str(path) + ".src.pdf")
+    return path
+
+
+def make_sideways_scan_pdf(path):
+    """그림은 옆으로 누워 저장되고 쪽 회전(90)으로 바로 보이는 스캔 PDF."""
+    upright = pymupdf.open(make_scan_pdf(str(path) + ".up.pdf"))
+    pix = upright[0].get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)
+    size = upright[0].rect
+    upright.close()
+    image = Image.frombytes("L", (pix.width, pix.height), pix.samples).rotate(90, expand=True)
+    data = io.BytesIO()
+    image.save(data, "PNG")
+    doc = pymupdf.open()
+    page = doc.new_page(width=size.height, height=size.width)
+    page.insert_image(page.rect, stream=data.getvalue())
+    page.set_rotation(90)
+    doc.save(path)
+    doc.close()
+    os.remove(str(path) + ".up.pdf")
     return path
