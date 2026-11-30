@@ -596,8 +596,9 @@ class PdfHandler(BaseHandler):
             for rect in rectangles:
                 if not rect.is_empty:
                     page.add_redact_annot(rect, fill=(0, 0, 0))
-            page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS,
-                                  graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
+            # 스캔 쪽은 상자에 닿은 선 그림(서명 등)도 지웁니다. 덮기만 하면 떼어 낼 수 있습니다.
+            graphics = pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED                 if number in self.scan_pages else pymupdf.PDF_REDACT_LINE_ART_NONE
+            page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=graphics)
         self._clean_hidden(sweeper)
 
     def _clean_hidden(self, sweeper):

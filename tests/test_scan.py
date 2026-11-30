@@ -360,3 +360,24 @@ def test_ocr_progress_is_reported(tmp_path):
     process(tmp_path, source, page_review=accept_all,
             ocr_progress=lambda path, done, total: calls.append((path, done, total)))
     assert calls == [(str(source), 1, 2), (str(source), 2, 2)]
+
+
+@needs_ocr
+def test_vector_drawing_under_box_is_removed(tmp_path):
+    # 스캔 그림 위에 선으로 그린 서명: 상자를 떼어 내도 남아 있으면 안 됩니다.
+    path = str(tmp_path / "v.pdf")
+    blue = (0.0, 0.0, 1.0)
+    with pymupdf.open(factory.make_scan_pdf(tmp_path / "s.pdf")) as doc:
+        for top in (420, 600):          # 위는 상자 안, 아래는 상자 밖
+            shape = doc[0].new_shape()
+            shape.draw_bezier((120, top), (150, top - 40), (180, top + 40), (230, top - 5))
+            shape.finish(color=blue, width=2, closePath=False)
+            shape.commit()
+        doc.save(path)
+    handler, detections, sweeper, boxes = prepared(path)
+    manual = scan.ScanBox(0, pymupdf.Rect(110, 370, 250, 470), source="manual")
+    out = save(tmp_path, handler, detections, sweeper, boxes + [manual])
+    with pymupdf.open(out) as doc:
+        left = [d["rect"] for d in doc[0].get_drawings() if d.get("color") == blue]
+    assert len(left) == 1 and left[0].y0 > 500
+    handler.close()
