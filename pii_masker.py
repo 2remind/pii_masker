@@ -26,7 +26,7 @@ from core.update import fetch_version_info, is_newer
 from scan_review import ScanReviewWindow
 
 APP_NAME = "개인정보 비식별화 도우미"
-CURRENT_VERSION = "1.0.0"
+CURRENT_VERSION = "1.1.0"
 VERSION_INFO_SOURCE = "https://raw.githubusercontent.com/2remind/pii_masker/main/version.json"
 
 FONT = "Malgun Gothic"

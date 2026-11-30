@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "download_url": "https://github.com/2remind/pii_masker/releases/latest",
-  "notes": "- 최초 배포"
+  "notes": "- 스캔 PDF 지원: 글자 인식 후 쪽 그림 확인 화면에서 확인·추가해 가리기\n- 새 PDF 라이브러리에서 테두리 없는 명단이 남던 문제 수정"
 }
