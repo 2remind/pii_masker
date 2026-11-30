@@ -23,6 +23,7 @@ from core.pipeline import (DEFAULT_SUFFIX, FAILED, handler_class, process_files,
 from core.replacer import Replacer
 from core.settings import load_settings, save_settings, split_words, valid_suffix
 from core.update import fetch_version_info, is_newer
+from scan_review import ScanReviewWindow
 
 APP_NAME = "개인정보 비식별화 도우미"
 CURRENT_VERSION = "1.0.0"
@@ -172,6 +173,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.results = {}
         self.running = False
         self.review_window = None
+        self.scan_review_window = None
         self.messages = queue.Queue()
 
         self.title(f"{APP_NAME} v{CURRENT_VERSION}")
@@ -543,12 +545,20 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             done.wait()
             return answer[0]
 
+        def page_review(path, views):
+            done, answer = threading.Event(), []
+            self.messages.put(("scan_review", (path, views, answer, done)))
+            done.wait()
+            return answer[0]
+
         def worker():
             try:
                 results, replacer = process_files(
                     paths, options, out_dir, settings.suffix or "",
                     progress=lambda *a: self.messages.put(("progress", a)),
-                    review=review if settings.review else None)
+                    review=review if settings.review else None,
+                    page_review=page_review,    # 스캔 쪽 확인은 설정과 상관없이 항상 합니다.
+                    ocr_progress=lambda *a: self.messages.put(("ocr", a)))
                 report = ""
                 if settings.report and any(r.output for r in results):
                     report = write_report(results, out_dir)
@@ -570,6 +580,12 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
                 self._show_progress(*data)
             elif kind == "review":
                 self._open_review(*data)
+            elif kind == "scan_review":
+                self._open_scan_review(*data)
+            elif kind == "ocr":
+                path, done, total = data
+                self.status.configure(
+                    text=f"글자 인식 중 {done}/{total}쪽… {os.path.basename(path)}")
             elif kind == "done":
                 self._finished(*data)
                 return
@@ -610,6 +626,26 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def _grab_review(self):
         if self.review_window is not None:
             self.review_window.grab_set()
+
+    def _open_scan_review(self, path, views, answer, done):
+        def finish(result):
+            self.scan_review_window = None
+            answer.append(result)
+            done.set()
+
+        self.status.configure(text=f"스캔 쪽 확인을 기다리는 중… {os.path.basename(path)}")
+        try:
+            self.scan_review_window = ScanReviewWindow(self, path, views, finish)
+        except Exception:
+            finish(None)        # 창을 못 만들면 그 파일은 저장하지 않습니다.
+            raise
+        if self.winfo_viewable():
+            self.scan_review_window.transient(self)
+            self.scan_review_window.after(150, self._grab_scan_review)
+
+    def _grab_scan_review(self):
+        if self.scan_review_window is not None:
+            self.scan_review_window.grab_set()
 
     def _finished(self, results, replacer, report, error):
         self.running = False

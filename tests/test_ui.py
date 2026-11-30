@@ -4,10 +4,16 @@ import time
 import tkinter
 
 import openpyxl
+import pymupdf
 import pytest
+from PIL import Image
 
+import factory
 import pii_masker
 from core.settings import load_settings
+from handlers import scan
+from helpers import needs_ocr
+from scan_review import ScanReviewWindow
 
 
 def book(path, rows):
@@ -139,3 +145,175 @@ def test_current_options_apply_even_if_settings_cannot_be_saved(app, tmp_path):
     finally:
         os.chmod(good, 0o666)
         app.type_vars["phone"].set(True)
+
+
+# ───────────── 스캔 쪽 확인 화면 ─────────────
+@pytest.fixture
+def review_window(app):
+    """OCR 없이 가짜 쪽 두 개(둘째는 90도 회전)로 확인 창을 띄웁니다."""
+    rendered, answers, windows = [], [], []
+
+    def view(number, rotation, boxes):
+        size = (200.0, 300.0)
+
+        def image(zoom):
+            rendered.append(number)
+            width, height = size if rotation in (0, 180) else size[::-1]
+            return Image.new("RGB", (round(width * zoom), round(height * zoom)), "white")
+
+        return scan.ScanView(number, rotation, size, boxes, image)
+
+    def make(rotation=90):
+        boxes = [scan.ScanBox(0, pymupdf.Rect(20, 20, 80, 40), type="name")]
+        window = ScanReviewWindow(app, "신청서.pdf",
+                                  [view(0, 0, boxes), view(1, rotation, [])], answers.append)
+        windows.append(window)
+        app.update()
+        return window
+
+    make.rendered, make.answers = rendered, answers
+    yield make
+    for window in windows:
+        if window.winfo_exists():
+            window.destroy()
+
+
+def canvas_point(window, x, y):
+    point = pymupdf.Point(x, y) * window.matrix
+    return point.x, point.y
+
+
+def drag(window, start, end):
+    window.press(*canvas_point(window, *start))
+    window.move(*canvas_point(window, *end))
+    window.release(*canvas_point(window, *end))
+
+
+def click(window, x, y):
+    drag(window, (x, y), (x, y))
+
+
+def test_scan_review_does_not_render_all_pages_upfront(review_window):
+    window = review_window()
+    assert set(review_window.rendered) == {0}
+    window.go(1)
+    assert set(review_window.rendered) == {0, 1}
+
+
+def test_scan_review_save_waits_for_every_page(review_window):
+    window = review_window()
+    assert not window.can_save() and window.save_button.cget("state") == "disabled"
+    window.accept()
+    assert review_window.answers == [] and window.winfo_exists()
+    window.go(1)
+    assert window.can_save() and window.save_button.cget("state") == "normal"
+    window.go(5)
+    assert window.index == 1
+
+
+def test_scan_review_click_toggles_box(review_window):
+    window = review_window()
+    box = window.boxes[0]
+    click(window, 50, 30)
+    assert box.on is False
+    click(window, 50, 30)
+    assert box.on is True
+    click(window, 150, 200)                     # 빈 곳을 누르면 아무 일도 없음
+    assert len(window.boxes) == 1 and box.on is True
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_scan_review_drag_draws_box_in_page_coordinates(review_window, rotation):
+    window = review_window(rotation)
+    window.go(1)
+    drag(window, (150, 250), (30, 100))         # 거꾸로 끌어도 같음
+    box = window.boxes[-1]
+    assert box.source == "manual" and box.page == 1 and box.on
+    assert all(abs(a - b) < 1 for a, b in zip(box.rect, (30, 100, 150, 250)))
+
+
+def test_scan_review_drag_is_clipped_to_page(review_window):
+    window = review_window()
+    drag(window, (150, 250), (400, 500))
+    assert window.boxes[-1].rect.x1 <= 200 and window.boxes[-1].rect.y1 <= 300
+
+
+def test_delete_only_removes_manual_boxes(review_window):
+    window = review_window()
+    detected = window.boxes[0]
+    window.delete_box(detected)
+    assert window.boxes == [detected]
+    drag(window, (100, 100), (150, 150))
+    manual = window.boxes[-1]
+    click(window, 50, 30)                       # 제안 상자를 고른 상태의 Delete
+    window.delete_selected()
+    assert window.boxes == [detected, manual]
+    click(window, 120, 120)                     # 직접 그린 상자를 고른 상태의 Delete
+    window.delete_selected()
+    assert window.boxes == [detected]
+    window.cancel()
+    assert review_window.answers == [None]
+
+
+def test_scan_review_overlapping_boxes_can_all_be_turned_off(review_window):
+    window = review_window()
+    drag(window, (10, 10), (120, 60))
+    click(window, 50, 30)
+    click(window, 50, 30)
+    assert not any(b.on for b in window.boxes)
+
+
+def test_scan_review_zoom_and_result_view(review_window):
+    window = review_window()
+    for mode in ("page", "width", "150"):
+        window.set_zoom(mode)
+        click(window, 50, 30)
+        click(window, 50, 30)
+    window.solid.set(True)
+    window.draw()
+    rect = next(i for i in window.canvas.find_withtag("box"))
+    assert window.canvas.itemcget(rect, "fill") == "black"
+
+
+@needs_ocr
+def test_scan_review_requires_every_page_and_applies_choices(app, tmp_path):
+    app.add_files([str(factory.make_scan_pdf(tmp_path / "s.pdf"))])
+    chosen = {}
+
+    def act():
+        window = app.scan_review_window
+        if window is None:
+            app.after(50, act)
+            return
+        assert not window.can_save()
+        chosen["name"] = next(b for b in window.boxes if b.type == "name")
+        window.toggle(chosen["name"])
+        window.go(1)
+        window.add_box(1, pymupdf.Rect(100, 100, 200, 150))
+        window.accept()
+
+    app.after(50, act)
+    app.start()
+    wait(app, 60)
+    result = app.results[os.path.abspath(str(tmp_path / "s.pdf"))]
+    assert result.output, result.warnings
+    assert chosen["name"].on is False
+    assert any(i.type == "manual" for i in result.items)
+    assert app.scan_review_window is None
+
+
+@needs_ocr
+def test_scan_review_close_skips_file(app, tmp_path):
+    app.add_files([str(factory.make_scan_pdf(tmp_path / "s.pdf"))])
+
+    def close():
+        window = app.scan_review_window
+        if window is None:
+            app.after(50, close)
+            return
+        window.tk.call(window.protocol("WM_DELETE_WINDOW"))     # 창 닫기(X) 처리 함수
+
+    app.after(50, close)
+    app.start()
+    wait(app, 60)
+    assert app.tree.item(app.tree.get_children()[0], "values")[2] == "건너뜀"
