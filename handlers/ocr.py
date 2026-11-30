@@ -10,6 +10,8 @@ from PIL import Image
 
 OCR_DPI = 150
 JOIN_GAP = 0.28         # 낱말 사이 틈이 글자 크기의 이 비율보다 좁으면 붙입니다.
+DIGIT_GAP = 0.75        # 숫자끼리는 한 글자씩 끊겨 읽혀 더 넓은 틈도 붙입니다.
+MARK_GAP = 1.0          # 〃 숫자와 붙임표·점 사이 (폭이 좁아 틈이 더 넓습니다)
 PAD_X = 1.0             # 가림 상자를 좌우로 넓히는 양 (pt)
 PAD_Y = 0.12            # 가림 상자를 위아래로 넓히는 양 (높이의 비율)
 
@@ -77,6 +79,16 @@ def fix_digits(text: str) -> str:
     return re.sub(r"(?<=\d)[,·ㆍ](?=\d)", ".", text)
 
 
+def _join_gap(before: str, after: str) -> float:
+    """두 낱말을 붙여 읽을 최대 틈 (글자 크기의 비율)."""
+    pair = before[-1] + after[0]
+    if all(c.isdigit() for c in pair):
+        return DIGIT_GAP
+    if any(c.isdigit() for c in pair) and any(c in "-.,·ㆍ" for c in pair):
+        return MARK_GAP
+    return JOIN_GAP
+
+
 def to_lines(result: OcrResult, scale: float) -> list[list[tuple[str, pymupdf.Rect, float]]]:
     """OCR 결과를 pdf_handler 의 글자 목록과 같은 모양으로. 좌표는 OCR 좌표계 pt."""
     lines = []
@@ -93,7 +105,8 @@ def to_lines(result: OcrResult, scale: float) -> list[list[tuple[str, pymupdf.Re
             x0, x1 = x0 * scale, x1 * scale
             if index + 1 < len(words):
                 following = words[index + 1][1] * scale
-                if following - x1 < size * JOIN_GAP:        # 음절마다 끊긴 낱말은 붙입니다.
+                gap = _join_gap(text, words[index + 1][0])
+                if following - x1 < size * gap:             # 음절마다 끊긴 낱말은 붙입니다.
                     x1 = following
             step = (x1 - x0) / max(len(text), 1)
             for position in range(len(text)):

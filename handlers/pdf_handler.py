@@ -6,12 +6,15 @@ import pymupdf
 
 from core.detectors.context import headerish, is_header
 from core.model import Cell, Document, TextUnit
+from handlers import ocr, scan
 from handlers.base import BaseHandler, HandlerError
 
 _GAP = 2.5      # 글자 크기의 이 배수보다 벌어지면 다른 덩어리로 봅니다.
 # PyMuPDF 2.x 의 AI 배치 분석은 테두리 없는 명단을 표로 잘못 묶어 이름이 남습니다. 선 기준으로만 찾습니다.
 _TABLE_OPTIONS = {"use_layout": False} \
     if "use_layout" in inspect.signature(pymupdf.table.find_tables).parameters else {}
+NO_OCR = ("이 PC에 한국어 문자 인식이 없어 스캔 쪽을 처리할 수 없습니다. "
+          "Windows 설정 → 시간 및 언어 → 언어 → 한국어 → 언어 옵션 → 광학 문자 인식을 설치하세요.")
 
 
 def _lines(page):
@@ -219,6 +222,11 @@ def _index(edges, value):
 class PdfHandler(BaseHandler):
     format_name = "PDF"
     allowed_methods = ("mask",)
+    use_ocr = True          # False 면 스캔 쪽을 읽지 않습니다. (결과 파일의 글자 검사용)
+
+    def __init__(self, path, options):
+        super().__init__(path, options)
+        self.ocr_progress = None    # (읽은 스캔 쪽 수, 전체 스캔 쪽 수)
 
     def extract(self):
         try:
@@ -236,13 +244,25 @@ class PdfHandler(BaseHandler):
         self.list_carry = None      # 다음 쪽으로 이어질 수 있는 테두리 없는 명단
         self.table_carry = None     # 〃 테두리 있는 표의 머리글
         removed_notes = False
+        self.scan_pages = {}        # 쪽 번호 -> ocr.ScanPage
+        self.invisible = set()      # 결과에서 글자층을 지울 쪽
+        scans = [n for n, page in enumerate(self.pdf) if scan.is_scan_page(page)]             if self.use_ocr else []
+        if scans:
+            if not ocr.available():
+                raise HandlerError(NO_OCR)
+            self.warn(f"스캔 쪽 {len(scans)}개는 글자 인식으로 처리했습니다.")
         for number, page in enumerate(self.pdf):
             self.rotations.append(page.rotation)
             page.set_rotation(0)
             for annot in list(page.annots()):
                 page.delete_annot(annot)
                 removed_notes = True
-            self._read_page(number, page)
+            if number in scans:
+                self._read_scan(number, page)
+                if self.ocr_progress:
+                    self.ocr_progress(len(self.scan_pages), len(scans))
+            else:
+                self._read_page(number, page)
         if removed_notes:
             self.warn("주석·메모·첨부 주석을 삭제했습니다.")
         return self.document
@@ -254,6 +274,18 @@ class PdfHandler(BaseHandler):
             self.boxes[uid] = (number, boxes)
             return True
         return False
+
+    def _read_scan(self, number, page):
+        """스캔 쪽: 표 분석 없이 OCR 줄을 표 밖 글자와 같은 방식으로 읽습니다."""
+        self.scan_pages[number] = result = ocr.read_page(page)
+        if scan.has_text(page):
+            self.invisible.add(number)
+        self.table_carry = None
+        pieces = [piece for chars in result.lines for piece in _split_wide(chars)]
+        self._read_outside(number, f"{number + 1}쪽(스캔)", pieces)
+
+    def is_scan_unit(self, unit_id):
+        return self.boxes[unit_id][0] in self.scan_pages
 
     def _read_page(self, number, page):
         lines = _lines(page)
@@ -477,6 +509,7 @@ class PdfHandler(BaseHandler):
     @classmethod
     def strings(cls, path, options):
         reader = cls(path, options)
+        reader.use_ocr = False
         try:
             document = reader.extract()
             yield from (unit.text for unit in document.units.values())

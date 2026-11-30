@@ -38,3 +38,21 @@ def test_recognize_reads_korean(tmp_path):
         scan = ocr.read_page(doc[0])
     text = "".join(c for line in scan.lines for c, _, _ in line)
     assert factory.NAME1 in text and "상담" in text
+
+
+def _joined(words):
+    return pdf_handler._join(ocr.to_lines(ocr.OcrResult(0.0, [words]), scale=1.0))[0]
+
+
+def test_to_lines_joins_digits_read_one_by_one():
+    # 높이 20 → 글자 크기 23. 숫자 사이 틈 15(0.65), 붙임표 옆 틈 21(0.91)
+    words = [("0", 0, 0, 12, 20), ("1", 27, 0, 39, 20), ("0", 54, 0, 66, 20),
+             ("-", 87, 0, 91, 20), ("1", 112, 0, 124, 20)]
+    assert _joined(words) == "010-1"
+
+
+def test_to_lines_keeps_separate_columns_and_korean_words_apart():
+    numbers = [("12", 0, 0, 24, 20), ("34", 60, 0, 84, 20)]          # 틈 36 (1.57)
+    korean = [("접수", 0, 0, 40, 20), ("완료", 55, 0, 95, 20)]         # 틈 15 (0.65)
+    assert _joined(numbers).split() == ["12", "34"]
+    assert _joined(korean) == "접수 완료"
