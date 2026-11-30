@@ -20,9 +20,13 @@ TYPES = {
 }
 CUSTOM = "custom"
 CUSTOM_LABEL = "사용자 사전"
+MANUAL = "manual"               # 확인 화면에서 직접 그린 상자
+MANUAL_LABEL = "직접 지정"
 
 
 def type_label(type_):
+    if type_ == MANUAL:
+        return MANUAL_LABEL
     return TYPES[type_][0] if type_ in TYPES else CUSTOM_LABEL
 
 

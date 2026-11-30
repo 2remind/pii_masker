@@ -4,14 +4,17 @@ import pytest
 import factory
 from core.model import Options
 from core.pipeline import process_files
+from helpers import accept_all, needs_ocr
 
 
 def run(tmp_path, options=None, rotation=0):
     source = factory.make_pdf(tmp_path / "신청서.pdf", rotation)
-    results, _ = process_files([str(source)], options or Options(), str(tmp_path / "out"))
+    results, _ = process_files([str(source)], options or Options(), str(tmp_path / "out"),
+                               page_review=accept_all)
     return results[0]
 
 
+@needs_ocr
 @pytest.mark.parametrize("rotation", [0, 90])
 def test_text_is_permanently_removed(tmp_path, rotation):
     result = run(tmp_path, rotation=rotation)
@@ -25,6 +28,7 @@ def test_text_is_permanently_removed(tmp_path, rotation):
         assert doc[0].rotation == rotation
 
 
+@needs_ocr
 def test_hidden_places_are_cleaned(tmp_path):
     result = run(tmp_path)
     with pymupdf.open(result.output) as doc:
@@ -35,11 +39,13 @@ def test_hidden_places_are_cleaned(tmp_path):
         assert all(factory.NAME1 not in title for _, title, _ in doc.get_toc())
 
 
+@needs_ocr
 def test_scanned_page_is_reported(tmp_path):
     result = run(tmp_path)
-    assert any("2쪽" in w and "스캔" in w for w in result.warnings)
+    assert "스캔 쪽 1개는 글자 인식으로 처리했습니다." in result.warnings
 
 
+@needs_ocr
 def test_pdf_always_masks(tmp_path):
     result = run(tmp_path, Options(methods={"name": "pseudo", "phone": "partial"}))
     assert result.items and {item.method for item in result.items} == {"mask"}

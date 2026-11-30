@@ -40,3 +40,8 @@ def found(doc, options=None, **kwargs):
 
 def originals(doc, type_, options=None):
     return sorted(o for t, o in found(doc, options) if t == type_)
+
+
+def accept_all(path, views):
+    """확인 화면에서 제안된 상자를 그대로 확정한 것으로."""
+    return [box for view in views for box in view.boxes]

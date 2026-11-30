@@ -1,16 +1,18 @@
 """스캔 쪽 판별·읽기·가리기 시험. 모든 값은 가상 데이터입니다."""
+import openpyxl
 import pymupdf
 import pytest
 
 import factory
 from core.engine import detect
 from core.model import Options
+from core.pipeline import _analyze, process_files, write_report
 from core.replacer import Replacer
 from core.sweep import Sweeper
 from handlers import ocr, scan
 from handlers.base import HandlerError
 from handlers.pdf_handler import PdfHandler
-from helpers import needs_ocr
+from helpers import accept_all, needs_ocr
 
 
 def test_image_only_page_is_scan(tmp_path):
@@ -244,3 +246,117 @@ def test_apply_without_confirmation_fails(tmp_path):
     with pytest.raises(HandlerError, match="확인 화면에서 확인해야"):
         handler.apply(detections, sweeper)
     handler.close()
+
+
+# ───────────── 파이프라인 ─────────────
+def process(tmp_path, source, options=None, **kwargs):
+    results, _ = process_files([str(source)], options or Options(), str(tmp_path / "out"),
+                               **kwargs)
+    return results[0]
+
+
+def mixed_pdf(tmp_path):
+    """글자 1쪽(+빈 스캔 쪽) 뒤에 글자가 있는 스캔 쪽을 붙인 문서."""
+    path = str(tmp_path / "m.pdf")
+    with pymupdf.open(factory.make_pdf(tmp_path / "t.pdf")) as doc, \
+            pymupdf.open(factory.make_scan_pdf(tmp_path / "s.pdf")) as scanned:
+        doc.insert_pdf(scanned, from_page=0, to_page=0)
+        doc.save(path)
+    return path
+
+
+@needs_ocr
+def test_scan_file_without_page_review_fails(tmp_path):
+    result = process(tmp_path, factory.make_scan_pdf(tmp_path / "s.pdf"))
+    assert result.status == "실패" and not result.output
+    assert any("확인 화면에서 확인해야" in w for w in result.warnings)
+    assert not list((tmp_path / "out").glob("*.pdf"))
+
+
+@needs_ocr
+def test_page_review_none_answer_skips(tmp_path):
+    result = process(tmp_path, factory.make_scan_pdf(tmp_path / "s.pdf"),
+                     page_review=lambda path, views: None)
+    assert result.status == "건너뜀" and not result.output
+    assert "확인 화면에서 건너뛰었습니다." in result.warnings
+
+
+@needs_ocr
+def test_scan_file_uses_aggressive_and_reports_manual(tmp_path):
+    source = factory.make_scan_pdf(tmp_path / "s.pdf")
+    options = Options(level="conservative")
+    job = _analyze(str(source), options)
+    job.handler.close()
+    assert job.options.level == "aggressive" and options.level == "conservative"
+    seen = {}
+
+    def review(path, views):
+        seen["views"] = views
+        manual = scan.ScanBox(1, pymupdf.Rect(100, 100, 200, 150), source="manual")
+        return accept_all(path, views) + [manual]
+
+    result = process(tmp_path, source, options, page_review=review)
+    assert result.status == "경고" and result.output, result.warnings
+    assert [v.page for v in seen["views"]] == [0, 1]
+    manual = [i for i in result.items if i.type == "manual"]
+    assert [i.location for i in manual] == ["2쪽(스캔)"]
+    assert any(i.type == "name" for i in result.items)
+
+    report = write_report([result], str(tmp_path / "out"))
+    rows = list(openpyxl.load_workbook(report)["처리 목록"].iter_rows(values_only=True))
+    row = next(r for r in rows if r[2] == "직접 지정")
+    assert row[1] == "2쪽(스캔)" and row[3] == "가리기" and not row[4]
+
+
+@needs_ocr
+def test_boxes_turned_off_are_saved_and_not_reported(tmp_path):
+    def review(path, views):
+        boxes = accept_all(path, views)
+        for box in boxes:
+            if box.type == "name":
+                box.on = False
+        return boxes
+
+    result = process(tmp_path, factory.make_scan_pdf(tmp_path / "s.pdf"), page_review=review)
+    assert result.output, result.warnings
+    assert result.items and not any(i.type == "name" for i in result.items)
+
+
+@needs_ocr
+def test_failed_verification_blocks_saving(tmp_path, monkeypatch):
+    monkeypatch.setattr(PdfHandler, "verify",
+                        lambda self, path, sweeper: ["가린 자리가 지워지지 않았습니다."])
+    result = process(tmp_path, factory.make_scan_pdf(tmp_path / "s.pdf"), page_review=accept_all)
+    assert result.status == "실패" and not result.output
+    assert "가린 자리가 지워지지 않았습니다." in result.warnings
+    assert not list((tmp_path / "out").glob("*.pdf"))
+
+
+@needs_ocr
+def test_list_review_excludes_scan_detections(tmp_path):
+    listed = {}
+
+    def review(path, document, detections):
+        listed["where"] = [document.units[d.unit_id].location for d in detections]
+        return True
+
+    result = process(tmp_path, mixed_pdf(tmp_path), review=review, page_review=accept_all)
+    assert result.output, result.warnings
+    assert listed["where"] and not any("스캔" in w for w in listed["where"])
+    assert any("3쪽(스캔)" in i.location for i in result.items)
+
+
+@needs_ocr
+def test_list_review_is_skipped_when_only_scan_pages(tmp_path):
+    result = process(tmp_path, factory.make_scan_pdf(tmp_path / "s.pdf"),
+                     review=lambda *a: pytest.fail("목록 검토가 뜸"), page_review=accept_all)
+    assert result.output, result.warnings
+
+
+@needs_ocr
+def test_ocr_progress_is_reported(tmp_path):
+    calls = []
+    source = factory.make_scan_pdf(tmp_path / "s.pdf")
+    process(tmp_path, source, page_review=accept_all,
+            ocr_progress=lambda path, done, total: calls.append((path, done, total)))
+    assert calls == [(str(source), 1, 2), (str(source), 2, 2)]
