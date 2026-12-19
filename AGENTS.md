@@ -24,7 +24,7 @@
 | `evaluation/` | 재현율 측정 도구 (`evaluation/AGENTS.md`) |
 | `tests/` | pytest 시험 (`tests/AGENTS.md`) |
 | `data/` | 항목명·성씨·지역명 등 사전. exe에 통째로 묶이므로 문서를 넣지 않음 |
-| `docs/` | 계획서, 버전 이력, 재현율 측정 보고, `superpowers/` 설계·계획 |
+| `docs/` | 진행 상황(`progress.md`), 계획서, 버전 이력, 재현율 측정 보고, `superpowers/` 설계·계획 |
 | `images/` | README 화면 사진 |
 
 ## For AI Agents
