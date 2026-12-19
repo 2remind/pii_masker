@@ -33,7 +33,10 @@ def write_report(results, out_dir):
         # 파일 이름에도 개인정보가 있을 수 있어 결과 파일 이름 대신 번호를 함께 씁니다.
         flagged = any("파일 이름" in w for w in result.warnings)
         name = f"파일 {number}" if flagged else os.path.basename(result.path)
-        summary.append([name, result.status, result.count, " / ".join(result.warnings)])
+        notes = list(result.warnings)
+        if result.candidates:
+            notes.append(f"가리지 않은 후보 {result.candidates}개")
+        summary.append([name, result.status, result.count, " / ".join(notes)])
         items += [[name, item.location, type_label(item.type), METHODS[item.method],
                    CONFIDENCE_LABEL.get(item.confidence, "")] for item in result.items]
     _write_book(path, [("요약", summary, (36, 10, 12, 100)),

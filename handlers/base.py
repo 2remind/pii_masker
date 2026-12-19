@@ -6,6 +6,10 @@ class HandlerError(Exception):
     """사용자에게 그대로 보여 줄 수 있는 오류 (원문을 담지 않습니다)."""
 
 
+class Cancelled(Exception):
+    """사용자가 작업을 취소함."""
+
+
 class BaseHandler:
     format_name = ""
     allowed_methods = tuple(METHODS)
@@ -15,6 +19,9 @@ class BaseHandler:
         self.options = options
         self.warnings = []
         self.extra_names = set()    # 문서 정보 등에서 알게 된 이름
+
+    def check_cancel(self):
+        """취소를 요청받았으면 Cancelled. 작업 흐름이 바꿔 넣습니다."""
 
     def warn(self, message):
         if message not in self.warnings:

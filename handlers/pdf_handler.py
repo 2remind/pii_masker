@@ -256,6 +256,7 @@ class PdfHandler(BaseHandler):
                 raise HandlerError(NO_OCR)
             self.warn(f"스캔 쪽 {len(scans)}개는 글자 인식으로 처리했습니다.")
         for number, page in enumerate(self.pdf):
+            self.check_cancel()
             self.rotations.append(page.rotation)
             page.set_rotation(0)
             for annot in list(page.annots()):
@@ -594,6 +595,7 @@ class PdfHandler(BaseHandler):
                               self._rectangles(boxes[d.start:d.end]))
         # 표·줄로 나누는 과정에서 놓친 같은 글자도 찾습니다.
         for number, page in enumerate(self.pdf):
+            self.check_cancel()
             if number in self.scan_pages:
                 continue
             for chars in _lines(page):
@@ -608,6 +610,7 @@ class PdfHandler(BaseHandler):
         for number in self.invisible:
             scan.remove_text(self.pdf[number])
         for number, rectangles in pages.items():
+            self.check_cancel()
             page = self.pdf[number]
             for rect in rectangles:
                 if not rect.is_empty:
