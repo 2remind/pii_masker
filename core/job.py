@@ -48,6 +48,10 @@ class BatchJob:
     def cancel(self):
         self._stop.set()
 
+    @property
+    def cancelled(self):
+        return self._stop.is_set()
+
     def _check(self):
         if self._stop.is_set():
             raise Cancelled()

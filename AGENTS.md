@@ -8,8 +8,7 @@
 ## Key Files
 | File | 설명 |
 |---|---|
-| `pii_masker.py` | 메인 화면과 진입점. 버전은 `core/version.py` |
-| `scan_review.py` | 스캔 쪽 확인 화면 |
+| `pii_masker.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
 | `version.json` | 새 버전 확인용 정보 |
 | `pytest.ini` | pytest 설정 |
@@ -20,6 +19,8 @@
 | Directory | 설명 |
 |---|---|
 | `core/` | 탐지 엔진·대체값·일괄 처리 (`core/AGENTS.md`) |
+| `ui/` | 화면: 주 화면·옵션·검토 창·스캔 쪽 확인 |
+| `tools/` | v1.1.0 결과 비교(`compare_v110.py`) |
 | `handlers/` | 파일 형식별 처리기 (`handlers/AGENTS.md`) |
 | `evaluation/` | 재현율 측정 도구 (`evaluation/AGENTS.md`) |
 | `tests/` | pytest 시험 (`tests/AGENTS.md`) |

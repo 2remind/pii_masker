@@ -17,7 +17,7 @@ class Settings:
     out_dir: str = ""
     suffix: str = DEFAULT_SUFFIX
     instant: bool = False       # 끌어다 놓으면 바로 처리
-    review: bool = False        # 저장 전 검토 화면
+    review_first: bool = True   # 검토하고 저장
     report: bool = True         # 결과 보고서 저장
     save_mapping: bool = False  # 원문↔가명 대응표 저장
     notice_shown: bool = False  # 처음 실행 안내를 보았는지

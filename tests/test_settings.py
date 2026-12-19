@@ -13,7 +13,7 @@ def test_round_trip(tmp_path):
     settings.options.add_words = ["가온초등학교"]
     settings.options.level = "aggressive"
     settings.out_dir = "C:/결과"
-    settings.review = True
+    settings.review_first = False
     assert save_settings(settings, str(path))
     assert load_settings(str(path)) == settings
 
@@ -47,3 +47,12 @@ def test_split_words():
 def test_version_comparison():
     assert is_newer("1.10.0", "1.9.0") and is_newer("v1.0.1", "1.0")
     assert not is_newer("1.0.0", "1.0")
+
+
+def test_old_settings_turn_review_on_once(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"review": False, "options": {"add_words": ["가온초"]}}),
+                    encoding="utf-8")
+    settings = load_settings(str(path))
+    assert settings.review_first is True
+    assert settings.options.add_words == ["가온초"]

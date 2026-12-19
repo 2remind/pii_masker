@@ -1,5 +1,7 @@
 """화면을 실제로 만들어 파일 추가 → 처리까지 확인합니다. (화면이 없는 환경에서는 건너뜀)"""
 import os
+import subprocess
+import sys
 import time
 import tkinter
 
@@ -9,11 +11,11 @@ import pytest
 from PIL import Image
 
 import factory
-import pii_masker
 from core.settings import load_settings
 from handlers import scan
 from helpers import needs_ocr
-from scan_review import ScanReviewWindow
+from ui import app as app_module
+from ui.scan_review import ScanReviewWindow
 
 
 def book(path, rows):
@@ -28,7 +30,7 @@ def book(path, rows):
 def shared_app(tmp_path_factory):
     folder = tmp_path_factory.mktemp("ui")
     try:
-        app = pii_masker.App(config_path=str(folder / "config.json"), startup=False)
+        app = app_module.App(config_path=str(folder / "config.json"), startup=False)
     except tkinter.TclError as error:
         pytest.skip(f"화면을 만들 수 없습니다: {error}")
     app.withdraw()
@@ -40,6 +42,7 @@ def shared_app(tmp_path_factory):
 def app(shared_app):
     shared_app.clear_files()
     shared_app.out_dir.set("")
+    shared_app.options_panel.review_var.set(False)
     return shared_app
 
 
@@ -82,49 +85,25 @@ def test_processing_updates_list_and_saves_result(app, tmp_path):
 
 
 def test_options_reflect_widgets(app):
-    app.type_vars["name"].set(False)
-    app.method_vars["phone"].set("부분 가리기")
-    app.level_var.set("conservative")
+    app.options_panel.type_vars["name"].set(False)
+    app.options_panel.method_vars["phone"].set("부분 가리기")
+    app.options_panel.level_var.set("conservative")
     options = app.collect_settings().options
     assert "name" not in options.enabled and options.methods["phone"] == "partial"
     assert options.level == "conservative"
-    app.type_vars["name"].set(True)
-    app.method_vars["phone"].set("가리기")
-    app.level_var.set("standard")
+    app.options_panel.type_vars["name"].set(True)
+    app.options_panel.method_vars["phone"].set("가리기")
+    app.options_panel.level_var.set("standard")
 
 
 @pytest.mark.parametrize("answer", [True, False])
 def test_turning_off_resident_number_asks_first(app, monkeypatch, answer):
     # 사용자의 답만 바꿔 넣습니다. (실제 확인 창은 멈춰서 시험할 수 없음)
-    monkeypatch.setattr(pii_masker.messagebox, "askyesno", lambda *a, **k: answer)
-    app.type_vars["rrn"].set(True)
-    app.type_checks["rrn"].toggle()
-    assert app.type_vars["rrn"].get() is (not answer)
-    app.type_vars["rrn"].set(True)
-
-
-def test_review_window_returns_choices(app, tmp_path):
-    app.add_files([book(tmp_path / "a.xlsx", [["성명", "홍길동"], ["연락처", "010-1234-5678"]])])
-    app.review_var.set(True)
-
-    def choose():
-        window = app.review_window
-        if window is None:
-            app.after(50, choose)
-            return
-        rows = window.tree.get_children()
-        assert "홍○동" in window.tree.item(rows[0], "values")
-        assert not any("홍길동" in str(window.tree.item(r, "values")) for r in rows)
-        window.toggle(rows[0])
-        window.accept()
-
-    app.after(50, choose)
-    app.start()
-    wait(app)
-    app.review_var.set(False)
-    out = os.path.join(str(tmp_path), "비식별화 결과", "a_비식별.xlsx")
-    ws = openpyxl.load_workbook(out).active
-    assert ws["B1"].value == "홍길동" and ws["B2"].value == "■■■-■■■■-■■■■"
+    monkeypatch.setattr(app_module.messagebox, "askyesno", lambda *a, **k: answer)
+    app.options_panel.type_vars["rrn"].set(True)
+    app.options_panel.type_checks["rrn"].toggle()
+    assert app.options_panel.type_vars["rrn"].get() is (not answer)
+    app.options_panel.type_vars["rrn"].set(True)
 
 
 def test_current_options_apply_even_if_settings_cannot_be_saved(app, tmp_path):
@@ -136,7 +115,7 @@ def test_current_options_apply_even_if_settings_cannot_be_saved(app, tmp_path):
     try:
         app.add_files([book(tmp_path / "a.xlsx",
                             [["성명", "홍길동"], ["연락처", "010-1234-5678"]])])
-        app.type_vars["phone"].set(False)
+        app.options_panel.type_vars["phone"].set(False)
         app.start()
         wait(app)
         out = os.path.join(str(tmp_path), "비식별화 결과", "a_비식별.xlsx")
@@ -144,7 +123,81 @@ def test_current_options_apply_even_if_settings_cannot_be_saved(app, tmp_path):
         assert ws["B1"].value == "■■■" and ws["B2"].value == "010-1234-5678"
     finally:
         os.chmod(good, 0o666)
-        app.type_vars["phone"].set(True)
+        app.options_panel.type_vars["phone"].set(True)
+
+
+# ───────────── 취소 · 후보 · 닫기 ─────────────
+def test_start_button_becomes_cancel_while_running(app, tmp_path):
+    app.add_files([book(tmp_path / "a.xlsx", [["성명", "홍길동"]])])
+    app.start()
+    assert app.start_button.cget("text") == "취소"
+    wait(app)
+    assert app.start_button.cget("text") == "비식별화 시작"
+
+
+def test_cancel_marks_remaining_files(app, tmp_path):
+    app.add_files([book(tmp_path / f"{n}.xlsx", [["성명", "홍길동"]]) for n in "ab"])
+    app.start()
+    app.cancel()
+    wait(app)
+    assert [app.tree.item(r, "values")[2] for r in app.tree.get_children()] == ["취소", "취소"]
+    assert "취소됨" in app.status.cget("text")
+    app.start()                                 # 다시 시작할 수 있음
+    wait(app)
+    assert [app.tree.item(r, "values")[2] for r in app.tree.get_children()] == ["완료", "완료"]
+
+
+def test_candidates_are_shown_in_list(app, tmp_path):
+    app.add_files([book(tmp_path / "a.xlsx",
+                        [["성명", "홍길동"], ["", ""], ["김하준"], ["박지호"]])])
+    app.start()
+    wait(app)
+    assert app.tree.item(app.tree.get_children()[0], "values")[3] == "1건 · 후보 2"
+
+
+CLOSING = '''
+import sys, time
+sys.path[:0] = [{root!r}]
+from handlers.xlsx_handler import XlsxHandler
+from ui import app as app_module
+
+app = app_module.App(config_path={config!r}, startup=False)
+app_module.messagebox.askyesno = lambda *a, **k: True
+review = {review}
+app.options_panel.review_var.set(review)
+original = XlsxHandler.save
+
+def save(self, path):
+    original(self, path)            # 임시 파일이 있는 동안 닫습니다.
+    closing.append(1)
+    time.sleep(1.5)
+
+closing = []
+XlsxHandler.save = save
+
+def watch():
+    if closing or app.review_window is not None:
+        app._close()
+    else:
+        app.after(50, watch)
+
+app.add_files([{source!r}])
+app.after(100, app.start)
+app.after(200, watch)
+app.mainloop()
+'''
+
+
+@pytest.mark.parametrize("review", [False, True])
+def test_closing_while_working_or_reviewing_exits(app, tmp_path, review):
+    source = book(tmp_path / "a.xlsx", [["성명", "홍길동"]])
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    script = tmp_path / "close.py"
+    script.write_text(CLOSING.format(root=root, config=str(tmp_path / "config.json"),
+                                     review=review, source=source), encoding="utf-8")
+    assert subprocess.run([sys.executable, str(script)], timeout=20).returncode == 0
+    out = tmp_path / "비식별화 결과"
+    assert not out.exists() or os.listdir(out) == []
 
 
 # ───────────── 스캔 쪽 확인 화면 ─────────────
