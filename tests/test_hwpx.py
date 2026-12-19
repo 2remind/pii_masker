@@ -1,6 +1,8 @@
 import io
+import re
 import zipfile
 
+import pytest
 from lxml import etree
 from PIL import Image
 
@@ -112,3 +114,15 @@ def test_encrypted_package_is_rejected(tmp_path):
                       "</m:file-entry></m:manifest>")])
     result = run(tmp_path, source=source)
     assert result.status == "실패" and any("암호" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize("old,new", [
+    (r'colSpan="\d+"', 'colSpan=""'), (r'rowSpan="\d+"', 'rowSpan="-1"'),
+    (r'colAddr="\d+"', 'colAddr="x"'), (r'rowAddr="\d+"', 'rowAddr=""')])
+def test_bad_table_numbers_do_not_fail_the_file(tmp_path, old, new):
+    source = factory.make_hwpx(tmp_path / "신청서.hwpx")
+    factory.rewrite_zip(source, "Contents/section0.xml",
+                        lambda xml: re.sub(old, new, xml, count=1))
+    result = run(tmp_path, source=source)
+    assert result.status != "실패", result.warnings
+    assert "홍길동" not in factory.zip_text(result.output)

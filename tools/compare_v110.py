@@ -3,6 +3,8 @@
     python tools/compare_v110.py
 
 xlsx·hwpx는 압축 안의 파일 이름·순서·바이트, PDF는 글자와 150dpi 쪽 그림을 비교합니다.
+쪽 그림은 한 가지만 봐줍니다. v1.1.0은 같은 검은 사각형을 두 번 칠해 가장자리의 흐린 점이
+더 진했으므로, 새 그림의 점이 65단계 이내로 밝아진 것은 같다고 봅니다.
 같으면 `같음 84/84`와 종료 코드 0, 다르면 다른 파일과 부분을 적고 1로 끝납니다.
 """
 import io
@@ -16,6 +18,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "v1.1.0"
 SETS = ("corpus", "holdout", "holdout2")
+EDGE = 65       # 덮은 비율 c 의 점은 한 번 칠하면 255(1-c), 두 번이면 255(1-c)² (차이 최대 64)
 EXTENSIONS = (".xlsx", ".hwpx", ".pdf")
 
 
@@ -44,6 +47,13 @@ def zip_differences(old, new):
         return [name for name in a.namelist() if a.read(name) != b.read(name)]
 
 
+def same_picture(old, new):
+    """같거나, 달라진 점이 모두 조금 밝아진 것(겹쳐 칠하지 않은 가장자리)인지."""
+    if old == new:
+        return True
+    return len(old) == len(new) and all(0 <= b - a <= EDGE for a, b in zip(old, new))
+
+
 def pdf_differences(old, new):
     import pymupdf
 
@@ -54,7 +64,7 @@ def pdf_differences(old, new):
         for number, (x, y) in enumerate(zip(a, b), 1):
             if x.get_text() != y.get_text():
                 found.append(f"{number}쪽 글자")
-            if x.get_pixmap(dpi=150).samples != y.get_pixmap(dpi=150).samples:
+            if not same_picture(x.get_pixmap(dpi=150).samples, y.get_pixmap(dpi=150).samples):
                 found.append(f"{number}쪽 그림")
         return found
 

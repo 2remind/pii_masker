@@ -17,6 +17,15 @@ _SPECIAL = {"tab": "\t", "lineBreak": "\n", "nbSpace": " ", "fwSpace": "　",
 _INFO_META = {"creator", "lastsaveby", "subject", "description", "keyword", "keywords"}
 
 
+def _number(value, default, minimum):
+    """표 속성의 숫자. 비었거나 숫자가 아니면 default, minimum 보다 작으면 minimum."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(number, minimum)
+
+
 def _paragraph_of(element):
     parent = element.getparent()
     while parent is not None and local(parent) != "p":
@@ -125,10 +134,13 @@ class HwpxHandler(BaseHandler):
             for row_index, row in enumerate(children(table, "tr")):
                 for col_index, cell in enumerate(children(row, "tc")):
                     address, span = child(cell, "cellAddr"), child(cell, "cellSpan")
-                    row_no = int(address.get("rowAddr")) if address is not None else row_index
-                    col_no = int(address.get("colAddr")) if address is not None else col_index
-                    rows = int(span.get("rowSpan", 1)) if span is not None else 1
-                    cols = int(span.get("colSpan", 1)) if span is not None else 1
+                    row_no, col_no, rows, cols = row_index, col_index, 1, 1
+                    if address is not None:
+                        row_no = _number(address.get("rowAddr"), row_index, 0)
+                        col_no = _number(address.get("colAddr"), col_index, 0)
+                    if span is not None:
+                        rows = _number(span.get("rowSpan"), 1, 1)
+                        cols = _number(span.get("colSpan"), 1, 1)
                     holder = child(cell, "subList")
                     units = [ids[p] for p in (children(holder, "p") if holder is not None else [])
                              if p in ids]

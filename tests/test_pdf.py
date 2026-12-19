@@ -1,3 +1,5 @@
+import os
+
 import pymupdf
 import pytest
 
@@ -113,3 +115,20 @@ def test_wide_left_aligned_column_keeps_whole_address(tmp_path):
     for original in (factory.NAME1, factory.PHONE, "상당로", "82", "상당구"):
         assert original not in text, original
     assert "95" in text and results[0].count == 3
+
+
+def test_same_spot_is_redacted_once(tmp_path, monkeypatch):
+    # 표 안 글자는 탐지와 다시 찾기에서 두 번 잡힙니다.
+    calls = []
+    original = pymupdf.Page.add_redact_annot
+
+    def record(page, rect, **kw):
+        calls.append((page.number, tuple(rect)))
+        return original(page, rect, **kw)
+
+    monkeypatch.setattr(pymupdf.Page, "add_redact_annot", record)
+    source = os.path.join(os.path.dirname(__file__), "fixtures", "corpus",
+                          "pdf09_excel_contacts.pdf")
+    results, _ = process_files([source], Options(), str(tmp_path))
+    assert results[0].status != "실패", results[0].warnings
+    assert len(calls) == 90         # v1.1.0: 180

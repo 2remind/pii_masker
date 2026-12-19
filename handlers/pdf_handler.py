@@ -301,30 +301,35 @@ class PdfHandler(BaseHandler):
             return
         if page.get_images():
             self.warn("그림 안의 글자·사진은 처리하지 않았습니다.")
-        used = set()
         try:
             tables = page.find_tables(**_TABLE_OPTIONS).tables
         except Exception:
             tables = []
             self.warn(f"{label}: 표 구조를 분석하지 못했습니다.")
+        used = set()
+        # 칸마다 다시 만들면 명단에서 느려지므로 묶음의 가운데 점은 한 번만 구합니다.
+        spots = []
+        for line_number, chars in enumerate(lines) if tables else ():
+            for start, end in _tokens(chars):
+                first = chars[start][1]
+                center = (first.tl + first.br) / 2
+                spots.append((line_number, start, end, center, center.x, center.y))
         for table_number, table in enumerate(tables, 1):
             rectangles = [pymupdf.Rect(c) for row in table.rows for c in row.cells if c]
             xs = _edges([r.x0 for r in rectangles] + [r.x1 for r in rectangles])
             ys = _edges([r.y0 for r in rectangles] + [r.y1 for r in rectangles])
             cells = []
             for index, rect in enumerate(rectangles):
-                inside = []
-                for line_number, chars in enumerate(lines):
-                    picked = []
-                    # 칸을 넘친 글자가 잘리지 않도록, 이어진 묶음은 첫 글자의 칸에 넣습니다.
-                    for start, end in _tokens(chars):
-                        first = chars[start][1]
-                        if (line_number, start) not in used \
-                                and (first.tl + first.br) / 2 in rect:
-                            picked += chars[start:end]
-                            used.update((line_number, i) for i in range(start, end))
-                    if picked:
-                        inside.append(picked)
+                inside = {}             # 줄 번호 -> 글자
+                left, top = rect.x0 - 1, rect.y0 - 1
+                right, bottom = rect.x1 + 1, rect.y1 + 1
+                # 칸을 넘친 글자가 잘리지 않도록, 이어진 묶음은 첫 글자의 칸에 넣습니다.
+                for line_number, start, end, center, x, y in spots:
+                    if left <= x <= right and top <= y <= bottom \
+                            and (line_number, start) not in used and center in rect:
+                        inside.setdefault(line_number, []).extend(lines[line_number][start:end])
+                        used.update((line_number, i) for i in range(start, end))
+                inside = list(inside.values())
                 uid = f"{number}t{table_number}c{index}"
                 row, col = _index(ys, rect.y0), _index(xs, rect.x0)
                 present = self._add(uid, f"{label} 표{table_number}", number, inside)
@@ -569,6 +574,15 @@ class PdfHandler(BaseHandler):
         return [pymupdf.Rect(r.x0 + 0.5, r.y0 + r.height * 0.15,
                              r.x1 - 0.5, r.y1 - r.height * 0.15) for r in cls._merge(boxes)]
 
+    @staticmethod
+    def _add_new(rectangles, more):
+        """이미 지우기로 한 사각형 안(0.5pt 여유)에 드는 것은 더하지 않습니다."""
+        for rect in more:
+            x0, y0, x1, y1 = rect
+            if not any(o.x0 - 0.5 <= x0 and o.y0 - 0.5 <= y0 and x1 <= o.x1 + 0.5
+                       and y1 <= o.y1 + 0.5 for o in rectangles):
+                rectangles.append(rect)
+
     def apply(self, detections, sweeper):
         if self.scan_pages and self.confirmed is None:
             raise HandlerError(NOT_CONFIRMED)
@@ -576,7 +590,8 @@ class PdfHandler(BaseHandler):
         for d in detections:
             if d.selected and not self.is_scan_unit(d.unit_id):
                 number, boxes = self.boxes[d.unit_id]
-                pages.setdefault(number, []).extend(self._rectangles(boxes[d.start:d.end]))
+                self._add_new(pages.setdefault(number, []),
+                              self._rectangles(boxes[d.start:d.end]))
         # 표·줄로 나누는 과정에서 놓친 같은 글자도 찾습니다.
         for number, page in enumerate(self.pdf):
             if number in self.scan_pages:
@@ -584,7 +599,8 @@ class PdfHandler(BaseHandler):
             for chars in _lines(page):
                 text, boxes = _join([chars])
                 for start, end, _ in sweeper.find(text):
-                    pages.setdefault(number, []).extend(self._rectangles(boxes[start:end]))
+                    self._add_new(pages.setdefault(number, []),
+                                  self._rectangles(boxes[start:end]))
         # 스캔 쪽은 확인 화면에 켜져 있던 상자만 그대로 지웁니다.
         for box in self.confirmed or []:
             if box.on:
