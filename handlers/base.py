@@ -28,6 +28,10 @@ class BaseHandler:
         """같은 곳을 두 번 가리키는 탐지를 정리합니다."""
         return detections
 
+    def places(self, detection):
+        """탐지한 값이 나오는 위치 목록."""
+        return [self.document.units[detection.unit_id].location]
+
     def apply(self, detections, sweeper):
         """대체값이 채워진 탐지 결과를 문서에 반영합니다."""
         raise NotImplementedError

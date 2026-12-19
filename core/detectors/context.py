@@ -321,6 +321,8 @@ def _name_columns(table):
                    for t in titles):
                 continue
             body = cells[start:]
+            title = next((t.strip() for t in reversed(titles) if t.strip()), "")
+            reason = f"이름이 모인 열({title})" if title else "이름이 모인 열"
             if not is_name_column([table.text(c) for c in body]):
                 continue
             # 짧은 열(서식의 값 칸 등)에서는 성씨로 시작하는 이름만 처리합니다.
@@ -333,7 +335,7 @@ def _name_columns(table):
                         if value:
                             at = unit.index(value)
                             yield Detection(uid, at, at + len(value), "name", MEDIUM,
-                                            "이름이 모인 열", value), ""
+                                            reason, value), ""
 
 
 def _same_row_births(table, headers, named_units):
@@ -355,6 +357,51 @@ def _same_row_births(table, headers, named_units):
             start = table.doc.units[uid].text.index(text)
             yield Detection(uid, start, start + len(text), "birth", MEDIUM,
                             "이름과 같은 행", text), ""
+
+
+class Headers:
+    """검토 화면에 보여 줄 항목 이름: 열 머리글, 없으면 왼쪽 칸."""
+
+    def __init__(self, doc, detected_unit_ids):
+        self.doc, self.detected = doc, detected_unit_ids
+        self.cells = {}                 # unit id -> [(표 번호, 칸)]
+        for number, grid in enumerate(doc.grids):
+            for cell in grid.cells:
+                for uid in cell.unit_ids:
+                    self.cells.setdefault(uid, []).append((number, cell))
+        self.tables = {}                # 표 번호 -> (_Table, {줄: 머리글 줄})
+
+    def _table(self, number):
+        if number not in self.tables:
+            table = _Table(self.doc, self.doc.grids[number])
+            heads = {}
+            for block in _blocks(table) if table.grid.vertical else ():
+                head = next((r for r in block if len(table.filled(r)) >= 2), None)
+                if head is not None:
+                    heads.update({row: head for row in block if row > head})
+            self.tables[number] = table, heads
+        return self.tables[number]
+
+    def _title(self, table, cell):
+        """항목 이름으로 쓸 수 있는 칸의 글자."""
+        if cell is None or any(u in self.detected for u in cell.unit_ids):
+            return ""
+        return " ".join(table.text(cell).split())[:20]
+
+    def label(self, unit_id):
+        places = self.cells.get(unit_id, [])
+        for number, cell in places:
+            table, heads = self._table(number)
+            if cell.row in heads:
+                title = self._title(table, table.at.get((heads[cell.row], cell.col)))
+                if title:
+                    return title
+        for number, cell in places:
+            table, _ = self._table(number)
+            title = self._title(table, table.at.get((cell.row, cell.col - 1)))
+            if title:
+                return title
+        return ""
 
 
 def detect_context(doc):

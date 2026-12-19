@@ -57,12 +57,14 @@ def _error_text(error):
 
 
 @dataclass
-class _Job:
+class FileJob:
     result: FileResult
     handler: object = None
     document: object = None
     detections: list = field(default_factory=list)
     options: Options = None     # 이 파일에 쓰는 설정 (스캔 쪽이 있으면 적극적 탐지)
+    base_options: Options = None    # 사용자가 고른 설정
+    skipped: bool = False
 
 
 def _on_scan(handler, detection):
@@ -72,7 +74,7 @@ def _on_scan(handler, detection):
 
 def _analyze(path, options, ocr_progress=None):
     cls = handler_class(path)
-    job = _Job(FileResult(path))
+    job = FileJob(FileResult(path), base_options=options)
     if cls is None:
         job.result.warnings.append("지원하지 않는 형식입니다. (xlsx · xlsm · hwpx · pdf)")
         return job

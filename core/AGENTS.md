@@ -22,6 +22,7 @@
 | `version.py` | 이름·버전·주소 |
 | `output.py` | 저장 이름, 임시 파일 정리 |
 | `report.py` | 결과 보고서, 대응표 |
+| `review.py` | 저장 전 검토 목록(묶음·구역·주변 글자) |
 
 ## Subdirectories
 | Directory | 설명 |

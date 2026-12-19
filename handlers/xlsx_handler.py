@@ -71,6 +71,7 @@ class XlsxHandler(BaseHandler):
         self.document = Document()
         self.targets = {}           # unit id -> (부분 이름, Segments | _NumberCell)
         self.shared_cells = {}      # unit id -> [(시트 부분, 셀 요소)]
+        self.shared_places = {}     # unit id -> [시트!칸]
         self.cell_of = {}           # unit id -> (시트 부분, 셀 요소)
         self.sheet_names = {}       # 시트 부분 -> 시트 이름
         self.formula_cells = []
@@ -93,6 +94,10 @@ class XlsxHandler(BaseHandler):
             self.targets[uid] = (part, target)
             return True
         return False
+
+    def places(self, detection):
+        """공유 문자열은 그것을 쓰는 칸마다."""
+        return self.shared_places.get(detection.unit_id) or super().places(detection)
 
     def _relations(self, part):
         folder, base = posixpath.split(part)
@@ -217,6 +222,7 @@ class XlsxHandler(BaseHandler):
                 if not self._add(uid, location, "xl/sharedStrings.xml", shared[index][1]):
                     return None
             self.shared_cells.setdefault(uid, []).append((part, cell))
+            self.shared_places.setdefault(uid, []).append(location)
             return uid
         uid = f"{part}!{_ref_name(*position)}"
         if kind == "inlineStr":
