@@ -8,7 +8,7 @@
 ## Key Files
 | File | 설명 |
 |---|---|
-| `pii_masker.py` | 메인 화면과 진입점. 버전 문자열 `CURRENT_VERSION` |
+| `pii_masker.py` | 메인 화면과 진입점. 버전은 `core/version.py` |
 | `scan_review.py` | 스캔 쪽 확인 화면 |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
 | `version.json` | 새 버전 확인용 정보 |
@@ -33,7 +33,7 @@
 - 문서 내용을 외부로 보내지 않습니다. 인터넷은 새 버전 확인에만 씁니다.
 - 원본 파일은 바꾸지 않습니다.
 - 실제 업무 문서와 처리 결과, `config.json`은 커밋하지 않습니다.
-- 버전 문자열은 `pii_masker.py`의 `CURRENT_VERSION`과 `version.json`에 있습니다.
+- 버전 문자열은 `core/version.py`의 `VERSION`과 `version.json`에 있습니다.
 
 ### Testing Requirements
 - `pip install -r requirements.txt` 후 `python -m pytest`

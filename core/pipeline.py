@@ -1,14 +1,13 @@
 """일괄 처리: 읽기 → 탐지 → (검토 · 스캔 쪽 확인) → 대체 → 저장 → 잔존 검사."""
-import datetime as dt
 import os
 from dataclasses import dataclass, field, replace
 
-import openpyxl
-
 from core.detectors.propagate import name_key
 from core.engine import detect
-from core.model import CONFIDENCE_LABEL, MANUAL, METHODS, Options, type_label
+from core.model import MANUAL, Options, type_label
+from core.output import temporary_path, unique_path
 from core.replacer import Replacer
+from core.report import write_mapping, write_report  # noqa: F401  (다시 내보냄)
 from core.sweep import Sweeper
 from handlers.base import HandlerError
 from handlers.hwpx_handler import HwpxHandler
@@ -44,15 +43,6 @@ class FileResult:
 
 def handler_class(path):
     return HANDLERS.get(os.path.splitext(path)[1].lower())
-
-
-def unique_path(folder, stem, extension):
-    path = os.path.join(folder, stem + extension)
-    number = 1
-    while os.path.exists(path):
-        number += 1
-        path = os.path.join(folder, f"{stem}({number}){extension}")
-    return path
 
 
 def _error_text(error):
@@ -146,7 +136,7 @@ def _finish(job, replacer, out_dir, suffix):
     sweeper = _sweeper(job, replacer)
     stem, extension = os.path.splitext(os.path.basename(result.path))
     os.makedirs(out_dir, exist_ok=True)
-    temporary = unique_path(out_dir, f"~작업중_{os.getpid()}", extension)
+    temporary = temporary_path(out_dir, extension)
     try:
         handler.apply(job.detections, sweeper)
         handler.save(temporary)
@@ -224,43 +214,3 @@ def process_files(paths, options, out_dir, suffix=DEFAULT_SUFFIX, progress=None,
         if progress:
             progress(index + 1, len(paths), path, job.result)
     return results, replacer
-
-
-def _write_book(path, sheets):
-    book = openpyxl.Workbook()
-    book.remove(book.active)
-    for title, rows, widths in sheets:
-        sheet = book.create_sheet(title)
-        for row in rows:
-            sheet.append(row)
-            for cell in sheet[sheet.max_row]:
-                if isinstance(cell.value, str):
-                    cell.data_type = "s"    # '=' 로 시작해도 수식이 되지 않게
-        for letter, width in zip("ABCDEF", widths):
-            sheet.column_dimensions[letter].width = width
-    book.save(path)
-
-
-def write_report(results, out_dir):
-    """결과 보고서. 위치·유형·처리 방식만 기록하고 원문은 기록하지 않습니다."""
-    os.makedirs(out_dir, exist_ok=True)
-    path = unique_path(out_dir, f"비식별화_결과_{dt.date.today():%Y%m%d}", ".xlsx")
-    items = [["파일", "위치", "유형", "처리 방식", "신뢰도"]]
-    summary = [["파일", "상태", "처리 건수", "안내"]]
-    for number, result in enumerate(results, 1):
-        # 파일 이름에도 개인정보가 있을 수 있어 결과 파일 이름 대신 번호를 함께 씁니다.
-        flagged = any("파일 이름" in w for w in result.warnings)
-        name = f"파일 {number}" if flagged else os.path.basename(result.path)
-        summary.append([name, result.status, result.count, " / ".join(result.warnings)])
-        items += [[name, item.location, type_label(item.type), METHODS[item.method],
-                   CONFIDENCE_LABEL.get(item.confidence, "")] for item in result.items]
-    _write_book(path, [("요약", summary, (36, 10, 12, 100)),
-                       ("처리 목록", items, (36, 32, 22, 14, 10))])
-    return path
-
-
-def write_mapping(mapping, path):
-    """원문↔대체값 대응표. 다시 식별할 수 있는 열쇠이므로 따로 보관해야 합니다."""
-    rows = [["유형", "원문", "대체값"]] + [[type_label(t), o, r] for t, o, r in mapping]
-    _write_book(path, [("대응표", rows, (20, 40, 40))])
-    return path
