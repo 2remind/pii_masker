@@ -106,3 +106,9 @@ def test_label_found_id_number_is_searched_again():
     doc = table_doc([["학번", "20261234"]], extra=["20261234 학생"])
     units = {d.unit_id for d in detect(doc, options) if d.selected}
     assert units == {"r0c1", "x0"}
+
+
+def test_organisation_detections_are_marked():
+    doc = text_doc("○○학교 043-290-2000", "연락처: 010-1234-5678")
+    flags = {x.original: x.organisation for x in detect(doc, Options(exclude_org=True))}
+    assert flags == {"043-290-2000": True, "010-1234-5678": False}

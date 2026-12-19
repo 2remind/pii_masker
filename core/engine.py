@@ -109,7 +109,8 @@ def detect(doc, options, extra_names=()):
             if d.type == "address":
                 _detail_only(d)
     for d in found:
-        d.selected = d.confidence >= threshold and not organisation(d)
+        d.organisation = organisation(d)
+        d.selected = d.confidence >= threshold and not d.organisation
 
     names = {d.original for d in found if d.selected and d.type == "name"}
     if "name" in enabled:
@@ -118,5 +119,6 @@ def detect(doc, options, extra_names=()):
     again = _apply_exclusions(doc, [d for d in propagate(doc, names, values, options)
                                     if keep(d)], options)
     for d in again:
-        d.selected = d.confidence >= threshold and not organisation(d)
+        d.organisation = organisation(d)
+        d.selected = d.confidence >= threshold and not d.organisation
     return _merge(doc, found + again)

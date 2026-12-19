@@ -109,3 +109,5 @@ class Detection:
     selected: bool = True
     replacement: str = None
     method: str = None
+    decided: bool = False           # 검토 창에서 사용자가 확인한 자리
+    organisation: bool = False      # '기관 주소·전화는 남기기' 때문에 끈 자리
