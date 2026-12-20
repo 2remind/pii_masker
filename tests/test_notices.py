@@ -11,7 +11,7 @@ def text(name):
 def test_notices_name_every_package():
     notices = text("THIRD_PARTY_NOTICES.txt").lower().replace("_", "-")
     for name in PACKAGES + ["MuPDF", "libxml2", "libxslt", "Tcl/Tk", "tkdnd", "Expat",
-                            "libmpdec", "OpenSSL", "Leptonica",
+                            "libmpdec", "OpenSSL", "Leptonica", "SIL OPEN FONT LICENSE",
                             "GNU LESSER GENERAL PUBLIC LICENSE"]:
         assert name.lower().replace("_", "-") in notices, name
 
