@@ -1,5 +1,0 @@
-{
-  "version": "2.0.0",
-  "download_url": "https://github.com/2remind/pii_masker/releases/latest",
-  "notes": "- 검토 창: 저장하기 전에 여러 파일의 후보를 한 창에서 확인\n- 처리 중 취소, 한글 표·PDF 처리 오류 수정\n- AGPL-3.0 라이선스와 오픈소스 고지 추가"
-}

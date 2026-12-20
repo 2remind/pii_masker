@@ -13,7 +13,7 @@ tkinter(customtkinter) 화면입니다. 탐지·저장은 `core/`에 맡깁니�
 | `options_panel.py` | 오른쪽 옵션 |
 | `review_window.py` | 저장 전 검토 창 |
 | `scan_review.py` | 스캔 쪽 확인 창 |
-| `dialogs.py` | 사용자 사전, 프로그램 정보, 새 버전 안내 |
+| `dialogs.py` | 사용자 사전, 프로그램 정보 |
 
 ## For AI Agents
 

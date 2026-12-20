@@ -16,9 +16,8 @@ from core.model import type_label
 from core.pipeline import CANCELLED, FAILED, handler_class
 from core.report import write_mapping, write_report
 from core.settings import load_settings, save_settings, valid_suffix
-from core.update import fetch_version_info, is_newer
-from core.version import APP_NAME, VERSION, VERSION_INFO_SOURCE
-from ui.dialogs import InfoWindow, WordsWindow, show_update
+from core.version import APP_NAME, VERSION
+from ui.dialogs import InfoWindow, WordsWindow
 from ui.options_panel import BG, MUTED, OptionsPanel
 from ui.scan_review import ScanReviewWindow
 
@@ -47,7 +46,7 @@ def open_folder(path):
 
 class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def __init__(self, config_path=None, startup=True):
-        """startup=False 이면 처음 안내와 새 버전 확인을 하지 않습니다. (시험용)"""
+        """startup=False 이면 처음 안내를 띄우지 않습니다. (시험용)"""
         super().__init__()
         self.TkdndVersion = TkinterDnD._require(self)
         self.config_path = config_path or default_config_path()
@@ -76,7 +75,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.protocol("WM_DELETE_WINDOW", self._close)
         if startup:
             self.after(300, self._first_notice)
-            self._check_update()
 
     # ───────────────────────── 화면 구성 ─────────────────────────
     def _build_bottom(self):
@@ -260,26 +258,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             messagebox.showinfo("사용 전에 읽어 주세요", LIMIT_NOTICE, parent=self)
             self.settings.notice_shown = True
             self._save()
-
-    def _check_update(self):
-        found = queue.Queue()
-
-        def worker():
-            info = fetch_version_info(VERSION_INFO_SOURCE)
-            if info and is_newer(info["version"], VERSION):
-                found.put(info)
-
-        threading.Thread(target=worker, daemon=True).start()
-        self.after(1000, self._poll_update, found)
-
-    def _poll_update(self, found, tries=10):
-        try:
-            info = found.get_nowait()
-        except queue.Empty:
-            if tries:
-                self.after(1000, self._poll_update, found, tries - 1)
-            return
-        show_update(self, info)
 
     # ───────────────────────── 처리 ─────────────────────────
     def start(self, paths=None):

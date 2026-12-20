@@ -19,7 +19,6 @@
 | `normalize.py` | 라벨·글자 정규화 |
 | `patterns_util.py` | 날짜·검증번호 계산 |
 | `settings.py` | 옵션을 `config.json`에 저장 |
-| `update.py` | 새 버전 확인 |
 | `version.py` | 이름·버전·주소 |
 | `output.py` | 저장 이름, 임시 파일 정리 |
 | `report.py` | 결과 보고서, 대응표 |

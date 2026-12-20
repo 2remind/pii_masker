@@ -1,6 +1,5 @@
-"""작은 창들: 사용자 사전, 새 버전 안내."""
+"""작은 창들: 사용자 사전, 프로그램 정보."""
 import webbrowser
-from tkinter import messagebox
 
 import customtkinter as ctk
 
@@ -77,11 +76,3 @@ class InfoWindow(ctk.CTkToplevel):
         self.text.delete("1.0", "end")
         self.text.insert("1.0", body)
         self.text.configure(state="disabled")
-
-
-def show_update(parent, info):
-    if messagebox.askyesno(
-            "업데이트 안내",
-            f"새 버전이 있습니다.\n\n현재 버전: {VERSION}\n최신 버전: {info['version']}\n\n"
-            f"{str(info.get('notes', ''))}\n\n지금 다운로드 페이지를 여시겠습니까?", parent=parent):
-        webbrowser.open(info["download_url"])
