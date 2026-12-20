@@ -14,7 +14,7 @@ ZONES = ((MAYBE, "확인 필요", True), (AUTO, "자동으로 가림", True),
          (ORG, "남기기로 한 기관 정보", False))      # (구역, 제목, 처음에 펼침)
 MARKS = {True: "☑", False: "☐", None: "◪"}
 PARTIAL_NOTICE = "일부만 가리면 수식·숨은 위치의 같은 값은 남습니다."
-EMPTY_MESSAGES = {"스캔": "스캔 쪽은 다음 단계에서 쪽 그림으로 확인합니다."}
+SCAN_MESSAGE = "스캔 쪽은 다음 단계에서 쪽 그림으로 확인합니다."
 NOTHING = "찾은 개인정보가 없습니다. 파일을 직접 확인하세요."
 
 
@@ -161,9 +161,9 @@ class ReviewWindow(ctk.CTkToplevel):
                     type_label(group.type), f"{group.count}곳",
                     review.context_text(group.spots[0], reveal)))
                 self.tree.insert(row, "end", iid=row + "+")     # 펼칠 때 채웁니다.
-        empty = "" if review.groups else EMPTY_MESSAGES.get(review.label, NOTHING)
-        if review.job.handler is None:
-            empty = ""
+        empty = ""
+        if not review.groups and review.job.handler is not None:
+            empty = SCAN_MESSAGE if review.job.detections else NOTHING     # 건너뛰어도 같음
         self.message.configure(text=empty)
         self._mark()
 

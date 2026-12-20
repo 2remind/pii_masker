@@ -426,8 +426,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         try:
             self.review_window = ReviewWindow(self, reviews, number, finish)
         except Exception:
-            finish(False)       # 창을 못 만들면 저장하지 않습니다.
-            raise
+            # 창을 못 만들면 저장하지 않습니다. 다시 던지면 _poll 이 멈춥니다.
+            self.report_callback_exception(*sys.exc_info())
+            finish(False)
+            return
         if self.winfo_viewable():
             self.review_window.transient(self)
             self.review_window.after(150, self._grab_review)
@@ -445,8 +447,9 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         try:
             self.scan_review_window = ScanReviewWindow(self, path, views, finish)
         except Exception:
+            self.report_callback_exception(*sys.exc_info())
             finish(None)        # 창을 못 만들면 그 파일은 저장하지 않습니다.
-            raise
+            return
         if self.winfo_viewable():
             self.scan_review_window.transient(self)
             self.scan_review_window.after(150, self._grab_scan_review)

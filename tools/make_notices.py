@@ -94,9 +94,10 @@ Permission is granted to anyone to use this software for any purpose, including 
 def read(path):
     raw = Path(path).read_bytes()
     try:
-        return raw.decode("utf-8").strip()
+        text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        return raw.decode("cp1252").strip()
+        text = raw.decode("cp1252")
+    return text.replace("\r\n", "\n").strip()
 
 
 def package_texts(name):
@@ -136,6 +137,9 @@ def sections():
               "Copyright (C) 2001-2002 Thomas Broyer, Charlie Bozeman and Daniel Veillard.")]),
         (f"Python {sys.version.split()[0]} (bzip2, libffi, Zstandard, Microsoft runtime 고지 포함)",
          [read(base / "LICENSE.txt")]),
+        ("iconv (lxml에 포함, GNU LGPL 2.1)", [read(ROOT / "tools" / "licenses" / "LGPL-2.1.txt")]),
+        ("Leptonica (MuPDF에 포함)",
+         ["Copyright (C) 2001-2020 Leptonica. All rights reserved.\n\n" + BSD2]),
         ("Tcl/Tk", [read(next((base / "tcl").glob("tk8*/license.terms")))]),
         ("tkdnd (tkinterdnd2에 포함)", [TKDND]),
         ("zlib (zlib-ng)", [ZLIB]),

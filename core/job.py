@@ -117,7 +117,7 @@ class BatchJob:
         """한 묶음: 검토한 뒤 파일마다 스캔 확인과 저장."""
         self._check()
         opened = [job for job in jobs if job.handler]
-        if self.review and opened and not self.review(opened, number):
+        if self.review and opened and not self.review(jobs, number):
             self.cancel()
         self._check()
         total = len(self.paths)

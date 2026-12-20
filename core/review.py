@@ -60,10 +60,10 @@ class FileReview:
     @property
     def label(self):
         job = self.job
-        if job.skipped:
-            return "건너뜀"
         if job.handler is None:
             return "실패"
+        if job.skipped:
+            return "건너뜀"
         if self.groups:
             return f"확인 {len(self.zone(MAYBE))}"
         return "스캔" if job.detections else "없음"

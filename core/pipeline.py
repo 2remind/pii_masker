@@ -5,7 +5,6 @@ from dataclasses import dataclass, field, replace
 from core.engine import detect
 from core.model import LEVELS, MANUAL, Options, type_label
 from core.output import temporary_path, unique_path
-from core.replacer import Replacer
 from core.report import write_mapping, write_report  # noqa: F401  (다시 내보냄)
 from core.sweep import Sweeper, value_key
 from handlers.base import Cancelled, HandlerError

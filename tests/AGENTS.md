@@ -27,7 +27,7 @@ pytest 시험입니다.
 ## Dependencies
 
 ### Internal
-- `../core/`, `../handlers/`, `../evaluation/`
+- `../core/`, `../handlers/`, `../evaluation/`, `../ui/`, `../tools/`
 
 ## Manual Notes
 

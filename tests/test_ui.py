@@ -1,4 +1,5 @@
 """화면을 실제로 만들어 파일 추가 → 처리까지 확인합니다. (화면이 없는 환경에서는 건너뜀)"""
+import gc
 import os
 import subprocess
 import sys
@@ -145,6 +146,19 @@ def test_cancel_marks_remaining_files(app, tmp_path):
     app.start()                                 # 다시 시작할 수 있음
     wait(app)
     assert [app.tree.item(r, "values")[2] for r in app.tree.get_children()] == ["완료", "완료"]
+
+
+def test_review_window_failure_does_not_freeze(app, tmp_path, monkeypatch):
+    def broken(*args):
+        raise RuntimeError("창을 만들 수 없음")
+
+    monkeypatch.setattr("ui.review_window.ReviewWindow", broken)
+    monkeypatch.setattr(app, "report_callback_exception", lambda *a: None)
+    app.options_panel.review_var.set(True)
+    app.add_files([book(tmp_path / "a.xlsx", [["성명", "홍길동"]])])
+    app.start()
+    wait(app)
+    assert not app.running and gc.isenabled()
 
 
 def test_candidates_are_shown_in_list(app, tmp_path):

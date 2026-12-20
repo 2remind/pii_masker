@@ -1,43 +1,17 @@
-# 진행 상황 (2026-12-19, 두 번째 세션 인계)
+# 진행 상황 (2026-12-20, 세 번째 세션)
 
-v2.0.0 '검토 중심 개편'을 `review-first` 브랜치에서 구현하는 중이다. **구현 계획의 Task 1~7은 끝났고, Task 8~9는 코드를 다 썼지만 닫기 오류 하나가 남았다.** Task 10~11과 마지막 검증·리뷰는 시작하지 않았다. 사용자가 작업 중지를 요청해 멈췄다.
+v2.0.0 '검토 중심 개편'의 **구현 계획 Task 1~11과 코드 리뷰까지 끝났다.** 남은 것은 exe 실제 클릭 점검, OFL 전문 추가, 그리고 사용자가 정할 `main` 병합·릴리즈다.
 
-- 브랜치: `review-first` (`main`에서 만듦. `main`은 v1.1.0 그대로)
-- 설계서(사용자 승인): `docs/superpowers/specs/2026-12-19-review-first-design.md`
-- 구현 계획(작업 11개): `docs/superpowers/plans/2026-12-19-review-first.md` (체크 상자는 표시하지 않았다. 진행은 아래 표를 본다)
+- 브랜치: `review-first` (`main`은 v1.1.0 그대로)
+- 설계서: `docs/superpowers/specs/2026-12-19-review-first-design.md`, 계획: `docs/superpowers/plans/2026-12-19-review-first.md`
 
-## 진행
+## 상태
 
-| 작업 | 상태 |
-|---|---|
-| 1. v1.1.0 비교 도구 `tools/compare_v110.py` | 완료 |
-| 2. 버전·저장·보고서 분리, 남은 임시 파일 정리 | 완료 |
-| 3. 한글 표의 잘못된 값, PDF 중복·속도 | 완료 |
-| 4. 사용자가 끈 값 지키기 | 완료 |
-| 5. 검토 목록 `core/review.py` | 완료 |
-| 6. 작업 흐름과 취소 `core/job.py` | 완료 |
-| 7. 검토 효과 측정 `evaluation/review.py` | 완료 |
-| 8. `ui/` 분리, 설정, 취소, 닫기 | 코드·시험 작성. 아래 '남은 오류'와 Step 4의 화면 비교가 남음 |
-| 9. 검토 창 `ui/review_window.py` | 코드·시험 작성. Step 4의 실제 창 화면 확인(100%·150% 배율)이 남음 |
-| 10. 라이선스·고지·빌드 | 시작 안 함 |
-| 11. 문서·버전 2.0.0 | 시작 안 함 |
-
-Task 8~9는 '작업 중' 커밋 하나로 올렸다. 화면이 검토 창을 바로 쓰므로 둘을 나누지 않았다.
-
-## 남은 오류: 검토 창이 뜬 채로 주 창을 닫으면 가끔 죽음
-
-- 증상: 프로세스가 끝날 때 `alloc: invalid block` (Tcl 메모리 오류, faulthandler에는 `Garbage-collecting`).
-- 재현: `tests/test_ui.py`의 `test_closing_while_working_or_reviewing_exits[True]`. 그 안의 `CLOSING` 스크립트를 파일로 만들어 여러 번 실행한다.
-- 추정 원인: 닫은 창의 Tk 객체를 작업 스레드나 종료 단계의 가비지 수거가 정리함.
-- 지금까지 한 것: `ui/app.py`에서 작업하는 동안 `gc.disable()`, `_poll`에서 화면 스레드가 수거. 그 뒤 30번 중 1번 실패(전에는 첫 실행에도 실패했으나 비율은 따로 재지 않음).
-- 비교: 검토 창 없이 닫기 30번, 아무 작업 없이 닫기 30번은 모두 정상. `ReviewWindow`가 있을 때만 난다.
-- 시도해 볼 것(확인 안 함): `_ask_review`의 `finish`에서 `answer`를 `after`로 미루고 그 전에 `gc.collect()`. 종료 단계(`mainloop` 뒤)의 수거가 원인인지 먼저 확인한다. 그 확인을 돌리던 중에 중지했다.
-- `gc.disable()` 수정이 필요 없다고 확인되면 되돌린다.
-
-## 시험 상태
-
-- 마지막 전체 실행(`gc` 수정 전): 356개 통과, 1개 실패(위 오류). `compare_v110`은 84/84 같음.
-- **`gc` 수정 뒤에는 전체 시험을 다시 돌리지 않았다.** 다음 세션은 `python -m pytest -q`부터 돌린다.
+- `python -m pytest -q` 362개 통과, `python tools/compare_v110.py` 84/84 같음.
+- 닫기 오류(`alloc: invalid block`)는 해결: 작업 중 `gc.disable()`이 필요하다(끄면 80번 중 1번 재현, 켜면 360번 정상). 되돌리지 않는다.
+- 화면은 100%·150% 배율(150%는 배율을 흉내 냄)에서 창 사진으로 확인했다.
+- 리뷰에서 나온 검토 창 생성 실패 시 멈춤, 라이선스 고지 빈틈 등은 고쳤다. 고치지 않은 사소한 것: 모듈 사이의 `_` 함수 사용, `_on_scan` 중복, `_finished`의 안 쓰는 인자, 쓰지 않는 tkdnd DLL 4개.
+- exe 크기 55.1MB → 41.4MB.
 
 ## 측정 결과
 
@@ -55,13 +29,9 @@ Task 8~9는 '작업 중' 커밋 하나로 올렸다. 화면이 검토 창을 바
 
 ## 다음에 할 일
 
-1. `python -m pytest -q`를 돌리고 위 닫기 오류를 고친다.
-2. Task 8 Step 4(창을 띄워 `images/screenshot.png`와 비교), Task 9 Step 4(가상 서식 4개로 검토 창 화면 확인)를 하고 커밋한다.
-3. Task 10, 11을 계획대로 한다. `ui/AGENTS.md`는 아직 없다(Task 11).
-4. OMC `verify`와 `review`를 거친다.
-5. `main` 병합과 v2.0.0 릴리즈는 사용자가 정한다.
-
-실제 마우스 클릭이 필요한 점검(Task 10의 exe 확인 등)은 시작하기 전에 사용자에게 알리고 확인을 받는다.
+1. **exe 실제 클릭 점검** (Task 10 Step 5, Task 11 Step 3). 시작 전에 사용자에게 마우스·키보드를 잠시 두라고 알리고 확인을 받는다. 엑셀·한글·PDF·스캔 PDF를 추가 → 검토 → 저장하고 프로그램 정보를 연다. Tk는 실제 커서 위치를 보므로 창 메시지만 보내는 방식은 통하지 않았다.
+2. **SIL OFL 1.1 전문**을 고지에 추가(MuPDF에 든 Noto 글꼴). `https://openfontlicense.org/documents/OFL.txt`를 내려받아(사용자 허락 필요) `tools/licenses/`에 두고 `tools/make_notices.py`에 더한 뒤 다시 빌드한다.
+3. `main` 병합과 v2.0.0 GitHub 릴리즈(`pii_masker_v2.0.0.exe`)는 사용자가 정한다. 순서는 `AGENTS.md`의 Manual Notes를 따른다.
 
 ## 정한 것 (첫 세션, 그대로 유효)
 

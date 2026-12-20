@@ -11,7 +11,8 @@ def text(name):
 def test_notices_name_every_package():
     notices = text("THIRD_PARTY_NOTICES.txt").lower().replace("_", "-")
     for name in PACKAGES + ["MuPDF", "libxml2", "libxslt", "Tcl/Tk", "tkdnd", "Expat",
-                            "libmpdec", "OpenSSL"]:
+                            "libmpdec", "OpenSSL", "Leptonica",
+                            "GNU LESSER GENERAL PUBLIC LICENSE"]:
         assert name.lower().replace("_", "-") in notices, name
 
 
@@ -22,5 +23,5 @@ def test_license_is_agpl():
 def test_info_window_shows_version_source_and_license():
     from ui.dialogs import InfoWindow
 
-    for part in (VERSION, SOURCE_URL, "AGPL-3.0"):
+    for part in (VERSION, SOURCE_URL, "AGPL-3.0", "Copyright (C)"):
         assert part in InfoWindow.ABOUT

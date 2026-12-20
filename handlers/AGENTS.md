@@ -1,10 +1,10 @@
 # handlers
 
 **Parent context:** `../AGENTS.md`  
-**Generated:** 2026-12-06 · **Updated:** 2026-12-06
+**Generated:** 2026-12-06 · **Updated:** 2026-12-20
 
 ## Purpose
-파일 형식별 처리기입니다. 공통 인터페이스는 `extract()` → `apply()` → `save()` → `strings()`입니다.
+파일 형식별 처리기입니다. 공통 인터페이스는 `extract()` → `apply()` → `save()` → `strings()`입니다. 취소(`Cancelled`, `check_cancel()`)와 값의 위치(`places()`)는 `base.py`에 있습니다.
 
 ## Key Files
 | File | 설명 |

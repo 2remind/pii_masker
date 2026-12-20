@@ -44,6 +44,7 @@ class InfoWindow(ctk.CTkToplevel):
     """버전, 라이선스, 소스 주소, 오픈소스 고지."""
 
     ABOUT = (f"{APP_NAME} v{VERSION}\n"
+             "Copyright (C) 2026 2remind\n"
              "GNU Affero General Public License v3.0 (AGPL-3.0) 으로 배포합니다. 보증은 없습니다.\n"
              f"소스 코드: {SOURCE_URL}")
 
