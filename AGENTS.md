@@ -10,6 +10,8 @@
 |---|---|
 | `pii_masker.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
+| `msix/identity.example.json` | 스토어 제품 ID 양식. 실제 값은 `msix/identity.json`(이름 예약 후) |
+| `pii_masker.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성) |
 | `pytest.ini` | pytest 설정 |
 | `requirements.txt` | 실행·시험·빌드 의존성 |
 | `LICENSE`, `THIRD_PARTY_NOTICES.txt` | AGPL-3.0, 오픈소스 고지(`tools/make_notices.py`가 생성, exe에 묶음) |
@@ -20,12 +22,12 @@
 |---|---|
 | `core/` | 탐지 엔진·대체값·일괄 처리 (`core/AGENTS.md`) |
 | `ui/` | 화면: 주 화면·옵션·검토 창·스캔 쪽 확인 (`ui/AGENTS.md`) |
-| `tools/` | v1.1.0 결과 비교(`compare_v110.py`), 고지문 생성(`make_notices.py`) |
+| `tools/` | v1.1.0 결과 비교(`compare_v110.py`), 고지문 생성(`make_notices.py`), 스토어 패키지(`make_msix.py`)·아이콘·스토어 화면 사진 |
 | `handlers/` | 파일 형식별 처리기 (`handlers/AGENTS.md`) |
 | `evaluation/` | 재현율 측정 도구 (`evaluation/AGENTS.md`) |
 | `tests/` | pytest 시험 (`tests/AGENTS.md`) |
 | `data/` | 항목명·성씨·지역명 등 사전. exe에 통째로 묶이므로 문서를 넣지 않음 |
-| `docs/` | 진행 상황(`progress.md`), 계획서, 버전 이력, 재현율 측정 보고, `superpowers/` 설계·계획 |
+| `docs/` | 진행 상황(`progress.md`), 계획서, 버전 이력, 재현율 측정 보고, 스토어 등록 문구(`store_listing.md`), 개인정보처리방침, `superpowers/` 설계·계획 |
 | `images/` | README 화면 사진 |
 
 ## For AI Agents

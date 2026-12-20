@@ -16,7 +16,7 @@ from core.model import type_label
 from core.pipeline import CANCELLED, FAILED, handler_class
 from core.report import write_mapping, write_report
 from core.settings import load_settings, save_settings, valid_suffix
-from core.version import APP_NAME, VERSION
+from core.version import APP_NAME, VERSION, resource_path
 from ui.dialogs import InfoWindow, WordsWindow
 from ui.options_panel import BG, MUTED, OptionsPanel
 from ui.scan_review import ScanReviewWindow
@@ -32,11 +32,22 @@ def default_config_path():
     """실행 파일 옆의 config.json. 쓸 수 없는 위치면 사용자 폴더를 씁니다."""
     here = sys.executable if getattr(sys, "frozen", False) else os.path.dirname(__file__)
     base = os.path.dirname(os.path.abspath(here))
-    path = os.path.join(base, "config.json")
-    if os.access(base, os.W_OK):
-        return path
+    if _writable(base):
+        return os.path.join(base, "config.json")
     return os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")),
                         "pii_masker", "config.json")
+
+
+def _writable(folder):
+    """실제로 파일을 만들어 확인합니다. 스토어 설치 폴더는 os.access 로는 쓸 수 있는 것처럼 보입니다."""
+    probe = os.path.join(folder, f".write_test_{os.getpid()}")
+    try:
+        with open(probe, "x"):
+            pass
+        os.remove(probe)
+    except OSError:
+        return False
+    return True
 
 
 def open_folder(path):
@@ -61,6 +72,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.messages = queue.Queue()
 
         self.title(f"{APP_NAME} v{VERSION}")
+        self.iconbitmap(resource_path("pii_masker.ico"))
         self.geometry("1180x760")
         self.minsize(1000, 640)
         self.configure(fg_color=BG)
