@@ -1,7 +1,7 @@
 # core
 
 **Parent context:** `../AGENTS.md`  
-**Generated:** 2026-12-06 · **Updated:** 2026-12-06
+**Generated:** 2026-12-06 · **Updated:** 2026-12-20
 
 ## Purpose
 파일 형식과 무관한 탐지 엔진, 대체값 생성, 일괄 처리입니다.

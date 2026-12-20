@@ -1,7 +1,7 @@
 # tests
 
 **Parent context:** `../AGENTS.md`  
-**Generated:** 2026-12-06 · **Updated:** 2026-12-06
+**Generated:** 2026-12-06 · **Updated:** 2026-12-20
 
 ## Purpose
 pytest 시험입니다.

@@ -1,8 +1,12 @@
 import json
+import os
 
 from core.model import Options
 from core.settings import Settings, load_settings, save_settings, split_words
 from core.update import is_newer
+from core.version import VERSION
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_round_trip(tmp_path):
@@ -56,3 +60,8 @@ def test_old_settings_turn_review_on_once(tmp_path):
     settings = load_settings(str(path))
     assert settings.review_first is True
     assert settings.options.add_words == ["가온초"]
+
+
+def test_version_matches_version_json():
+    with open(os.path.join(ROOT, "version.json"), encoding="utf-8") as stream:
+        assert json.load(stream)["version"] == VERSION == "2.0.0"
