@@ -331,7 +331,8 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         # 작업하는 동안에는 화면 스레드에서만 수거합니다. (_poll)
         gc.disable()
         self._polls = 0
-        threading.Thread(target=worker, daemon=True).start()
+        self._worker = threading.Thread(target=worker, daemon=True)
+        self._worker.start()
         self.after(50, self._poll)
 
     def _ask_worker(self, kind, *data):
@@ -378,6 +379,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
                 self.status.configure(
                     text=f"글자 인식 중 {done}/{total}쪽… {os.path.basename(path)}")
             elif kind == "done":
+                self._worker.join()     # 스레드가 끝난 뒤에 자동 수거를 다시 켭니다.
                 gc.collect()
                 gc.enable()
                 if self.closing:
