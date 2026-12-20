@@ -62,7 +62,7 @@ https://github.com/2remind/pii_masker/releases/tag/v2.0.0
 
 ## 7. 인증 참고사항
 
-> No account or server is needed. Drag an .xlsx, .hwpx or .pdf file onto the window and press the start button (비식별화 시작), then press the save button (선택대로 저장) in the review window. A new file is written next to the original. The app makes no network connections.
+> No account or server is needed. Drag an .xlsx, .hwpx or .pdf file onto the window and press the start button (비식별화 시작), then press the save button (선택대로 저장) in the review window. A new file is written into a folder next to the original. The app makes no network connections.
 
 ## 8. runFullTrust 기능 사유 (500자 이내)
 
