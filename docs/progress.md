@@ -29,7 +29,7 @@ v2.0.0 '검토 중심 개편'의 **구현 계획 Task 1~11과 코드 리뷰까�
 
 ## 다음에 할 일
 
-1. **exe 실제 클릭 점검** (Task 10 Step 5, Task 11 Step 3). 시작 전에 사용자에게 마우스·키보드를 잠시 두라고 알리고 확인을 받는다. 엑셀·한글·PDF·스캔 PDF를 추가 → 검토 → 저장하고 프로그램 정보를 연다. Tk는 실제 커서 위치를 보므로 창 메시지만 보내는 방식은 통하지 않았다.
+1. ~~exe 실제 클릭 점검~~ 완료(2026-12-20, 점검용 MSIX 설치본). 다음에 할 때: 화면 사진에서 가려지는 Claude 창이 점검 앱을 덮어 클릭을 받을 수 있으니 점검 창을 맨 위(`SetWindowPos` TOPMOST)로 올린다.
 2. **SIL OFL 1.1 전문**을 고지에 추가(MuPDF에 든 Noto 글꼴). `https://openfontlicense.org/documents/OFL.txt`를 내려받아(사용자 허락 필요) `tools/licenses/`에 두고 `tools/make_notices.py`에 더한 뒤 다시 빌드한다.
 3. `main` 병합과 v2.0.0 GitHub 릴리즈(`pii_masker_v2.0.0.exe`)는 사용자가 정한다. 순서는 `AGENTS.md`의 Manual Notes를 따른다. `main`에 병합하면 `version.json`이 없어져 v1.1.0 사용자에게는 새 버전 안내가 뜨지 않는다. 
 4. **Microsoft 스토어 배포** (2026-12-20 준비: `tools/make_msix.py`, `docs/store_listing.md`, `docs/privacy.md`, 아이콘). 이름 예약 완료(2026-12-20, Store ID 9PLCQ96STR5H, 3개월 안에 제출해야 유지), `msix/identity.json` 작성. 남은 것은 `docs/store_listing.md` 10·11절: 점검용 MSIX 설치 점검(사용자 확인), 릴리즈, 제출, README 다운로드 안내.
