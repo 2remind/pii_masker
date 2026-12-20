@@ -1,8 +1,7 @@
-# 진행 상황 (2026-12-20, 세 번째 세션)
+# 진행 상황 (2026-12-20)
 
-v2.0.0 '검토 중심 개편'의 **구현 계획 Task 1~11과 코드 리뷰까지 끝났다.** 남은 것은 exe 실제 클릭 점검, OFL 전문 추가, 그리고 사용자가 정할 `main` 병합·릴리즈다.
+**v2.0.0을 `main`에 병합하고 GitHub 릴리즈를 게시했다**(`pii_masker_v2.0.0.exe`). 남은 것은 Microsoft 스토어 제출과 게시 후 README 다운로드 안내 수정이다(`docs/store_listing.md` 10·11절). 제출용 `dist/msix/pii_masker-2.0.0.msix`는 다른 컴퓨터에서는 `build.bat` → `python tools/make_msix.py`로 다시 만든다. 이름 예약은 2026-12-20부터 3개월 안에 제출해야 유지된다.
 
-- 브랜치: `review-first` (`main`은 v1.1.0 그대로)
 - 설계서: `docs/superpowers/specs/2026-12-19-review-first-design.md`, 계획: `docs/superpowers/plans/2026-12-19-review-first.md`
 
 ## 상태
@@ -29,10 +28,9 @@ v2.0.0 '검토 중심 개편'의 **구현 계획 Task 1~11과 코드 리뷰까�
 
 ## 다음에 할 일
 
-1. ~~exe 실제 클릭 점검~~ 완료(2026-12-20, 점검용 MSIX 설치본). 다음에 할 때: 화면 사진에서 가려지는 Claude 창이 점검 앱을 덮어 클릭을 받을 수 있으니 점검 창을 맨 위(`SetWindowPos` TOPMOST)로 올린다.
-2. ~~SIL OFL 1.1 전문 추가~~ 완료(2026-12-20).
-3. `main` 병합과 v2.0.0 GitHub 릴리즈(`pii_masker_v2.0.0.exe`)는 사용자가 정한다. 순서는 `AGENTS.md`의 Manual Notes를 따른다. `main`에 병합하면 `version.json`이 없어져 v1.1.0 사용자에게는 새 버전 안내가 뜨지 않는다. 
-4. **Microsoft 스토어 배포** (2026-12-20 준비: `tools/make_msix.py`, `docs/store_listing.md`, `docs/privacy.md`, 아이콘). 이름 예약 완료(2026-12-20, Store ID 9PLCQ96STR5H, 3개월 안에 제출해야 유지), `msix/identity.json` 작성. 남은 것은 `docs/store_listing.md` 10·11절: 점검용 MSIX 설치 점검(사용자 확인), 릴리즈, 제출, README 다운로드 안내.
+1. 파트너센터에서 첫 제출 작성(MSIX 업로드, `docs/store_listing.md` 문구, 스크린샷). 마지막 '스토어에 제출'은 사용자 승인 후.
+2. 게시되면 `README.md`의 다운로드 안내를 스토어 기준으로 고친다(Store ID 9PLCQ96STR5H).
+3. 사소한 것(선택): 하위 창 아이콘이 customtkinter 기본 아이콘, README 화면 사진의 제목 표시줄 아이콘이 옛 것.
 
 ## 정한 것 (첫 세션, 그대로 유효)
 
@@ -53,7 +51,7 @@ v2.0.0 '검토 중심 개편'의 **구현 계획 Task 1~11과 코드 리뷰까�
 git -C C:\Dev pull
 cd C:\Dev\pii_masker
 git fetch
-git switch review-first
+git switch main
 git pull
 python -m pip install -r requirements.txt
 python -m pytest -q

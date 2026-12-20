@@ -75,10 +75,10 @@ https://github.com/2remind/pii_masker/releases/tag/v2.0.0
 ## 10. 제출 전 확인
 
 - [x] 제품 이름 예약(2026-12-20, 3개월 안에 제출해야 유지), `msix/identity.json` 입력
-- [ ] `review-first`를 `main`에 병합(방침 URL이 `main`을 가리킴)
+- [x] `review-first`를 `main`에 병합(2026-12-20)
 - [ ] 커밋·푸시한 코드에서 `build.bat` → `python tools/make_msix.py`
 - [x] 점검용 MSIX 설치 점검(2026-12-20: 파일 4개 추가·검토·스캔 쪽 확인·저장·프로그램 정보·폴더 열기, 앱과 인증서 제거 확인)
-- [ ] GitHub v2.0.0 릴리즈 게시(AGPL 소스 주소), 개인정보처리방침 URL이 열린다
+- [x] GitHub v2.0.0 릴리즈 게시(2026-12-20), 개인정보처리방침 URL이 열린다
 
 ## 11. 게시된 뒤
 
