@@ -18,7 +18,7 @@ from core.report import write_mapping, write_report
 from core.settings import load_settings, save_settings, valid_suffix
 from core.update import fetch_version_info, is_newer
 from core.version import APP_NAME, VERSION, VERSION_INFO_SOURCE
-from ui.dialogs import WordsWindow, show_update
+from ui.dialogs import InfoWindow, WordsWindow, show_update
 from ui.options_panel import BG, MUTED, OptionsPanel
 from ui.scan_review import ScanReviewWindow
 
@@ -95,6 +95,9 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         row.pack(fill="x", padx=16, pady=(4, 12))
         ctk.CTkButton(row, text="폴더 열기", width=110, height=38, fg_color="#475467",
                       command=lambda: open_folder(self.out_dir.get())).pack(side="right")
+        ctk.CTkButton(row, text="프로그램 정보", width=100, height=38, fg_color="transparent",
+                      text_color=MUTED, hover_color="#EAECF0",
+                      command=lambda: InfoWindow(self)).pack(side="right", padx=(0, 10))
         self.start_button = ctk.CTkButton(
             row, text="비식별화 시작", width=170, height=38,
             font=ctk.CTkFont(size=15, weight="bold"), command=self.start)

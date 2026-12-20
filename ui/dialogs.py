@@ -5,7 +5,7 @@ from tkinter import messagebox
 import customtkinter as ctk
 
 from core.settings import split_words
-from core.version import VERSION
+from core.version import APP_NAME, SOURCE_URL, VERSION, resource_path
 
 
 class WordsWindow(ctk.CTkToplevel):
@@ -38,6 +38,44 @@ class WordsWindow(ctk.CTkToplevel):
         self.options.exclude_words = split_words(self.boxes[1].get("1.0", "end"))
         self.saved()
         self.destroy()
+
+
+class InfoWindow(ctk.CTkToplevel):
+    """버전, 라이선스, 소스 주소, 오픈소스 고지."""
+
+    ABOUT = (f"{APP_NAME} v{VERSION}\n"
+             "GNU Affero General Public License v3.0 (AGPL-3.0) 으로 배포합니다. 보증은 없습니다.\n"
+             f"소스 코드: {SOURCE_URL}")
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.title("프로그램 정보")
+        self.geometry("720x520")
+        ctk.CTkLabel(self, text=self.ABOUT, justify="left", anchor="w").pack(
+            fill="x", padx=14, pady=(12, 6))
+        bar = ctk.CTkFrame(self, fg_color="transparent")
+        bar.pack(fill="x", padx=14)
+        ctk.CTkButton(bar, text="라이선스 전문", width=130,
+                      command=lambda: self.show("LICENSE")).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(bar, text="오픈소스 고지", width=130,
+                      command=lambda: self.show("THIRD_PARTY_NOTICES.txt")).pack(side="left")
+        ctk.CTkButton(bar, text="소스 코드 열기", width=130, fg_color="#475467",
+                      command=lambda: webbrowser.open(SOURCE_URL)).pack(side="right")
+        self.text = ctk.CTkTextbox(self, border_width=1, wrap="word")
+        self.text.pack(fill="both", expand=True, padx=14, pady=12)
+        self.show("THIRD_PARTY_NOTICES.txt")
+        self.after(100, self.grab_set)
+
+    def show(self, name):
+        try:
+            with open(resource_path(name), encoding="utf-8") as stream:
+                body = stream.read()
+        except OSError:
+            body = f"{name} 파일을 찾지 못했습니다. {SOURCE_URL} 에서 볼 수 있습니다."
+        self.text.configure(state="normal")
+        self.text.delete("1.0", "end")
+        self.text.insert("1.0", body)
+        self.text.configure(state="disabled")
 
 
 def show_update(parent, info):
