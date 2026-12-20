@@ -10,7 +10,7 @@
 |---|---|
 | `pii_masker.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
-| `msix/identity.example.json` | 스토어 제품 ID 양식. 실제 값은 `msix/identity.json`(이름 예약 후) |
+| `msix/identity.json` | 스토어 제품 ID(파트너센터 값과 같아야 함) |
 | `pii_masker.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성) |
 | `pytest.ini` | pytest 설정 |
 | `requirements.txt` | 실행·시험·빌드 의존성 |

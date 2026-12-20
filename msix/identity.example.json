@@ -1,8 +1,0 @@
-{
-  "name": "REPLACE_파트너센터의_패키지_ID_이름",
-  "publisher": "REPLACE_파트너센터의_게시자_ID",
-  "publisher_display_name": "REPLACE_게시자_표시_이름",
-  "store_id": "REPLACE_Store_ID",
-  "display_name": "개인정보 비식별화 도우미",
-  "description": "엑셀·한글·PDF 파일의 개인정보를 가리거나 가명으로 바꾸는 프로그램"
-}

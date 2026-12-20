@@ -6,7 +6,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 제품 이름(예약 전) | 개인정보 비식별화 도우미 |
+| 제품 이름(예약) | 개인정보 비식별화 도우미 (Store ID 9PLCQ96STR5H) |
 | 게시자 | 2remind |
 | 카테고리 | 생산성 (Productivity) |
 | 가격 | 무료 |
@@ -74,7 +74,7 @@ https://github.com/2remind/pii_masker/releases/tag/v2.0.0
 
 ## 10. 제출 전 확인
 
-- [ ] 제품 이름 예약, `msix/identity.json` 작성(`identity.example.json` 참고, 게시자 값은 다른 앱과 같음)
+- [x] 제품 이름 예약(2026-12-20, 3개월 안에 제출해야 유지), `msix/identity.json` 입력
 - [ ] `review-first`를 `main`에 병합(방침 URL이 `main`을 가리킴)
 - [ ] 커밋·푸시한 코드에서 `build.bat` → `python tools/make_msix.py`
 - [ ] 점검용 MSIX 설치 점검(`--test`, 인증서 등록 전 사용자 확인)
