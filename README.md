@@ -2,18 +2,13 @@
 
 ## 📥 다운로드 및 설치 방법
 
-**[👉 최신 버전 다운로드 (Releases)](https://github.com/2remind/pii_masker/releases/latest)**
+**[👉 Microsoft Store에서 받기](https://apps.microsoft.com/detail/9PLCQ96STR5H)**
 
-### 1. 다운로드
-
-1. 위 링크를 눌러 Releases 페이지로 이동합니다.
-2. **Assets** 목록에서 `pii_masker_v버전.exe` 파일을 내려받습니다.
-
-### 2. 설치 및 실행
-
-1. 내려받은 exe 파일을 **더블클릭**하면 바로 실행됩니다. (별도 설치 필요 없음)
-2. **"Windows의 PC 보호"** 경고창이 뜨면 **추가 정보** → **실행**을 누릅니다.
+1. 위 링크를 누르거나 Microsoft Store에서 '개인정보 비식별화 도우미'를 검색합니다.
+2. **설치**를 누른 뒤 시작 메뉴에서 실행합니다. 업데이트는 스토어가 맡습니다.
 3. 처음 실행하면 사용 전 안내가 한 번 표시됩니다.
+
+버전별 소스 코드와 실행 파일은 [GitHub Releases](https://github.com/2remind/pii_masker/releases/latest)에서도 확인할 수 있습니다.
 
 ---
 
