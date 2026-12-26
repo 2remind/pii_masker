@@ -33,7 +33,3 @@
 
 ### External
 - lxml, pymupdf, pillow, winrt-*
-
-## Manual Notes
-
-이 제목 아래의 내용은 사람이 적은 것으로, 다시 생성할 때 보존합니다.
