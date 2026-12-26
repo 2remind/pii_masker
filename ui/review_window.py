@@ -8,6 +8,7 @@ import customtkinter as ctk
 
 from core.model import type_label
 from core.review import AUTO, MAYBE, ORG
+from core.version import resource_path
 from ui.options_panel import MUTED
 
 ZONES = ((MAYBE, "확인 필요", True), (AUTO, "자동으로 가림", True),
@@ -33,6 +34,7 @@ class ReviewWindow(ctk.CTkToplevel):
     def __init__(self, parent, reviews, number, finish):
         super().__init__(parent)
         self.title("검토" + (f" ({number}번째 묶음)" if number else ""))
+        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("1100x680")
         self.minsize(900, 520)
         self.reviews = reviews

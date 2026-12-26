@@ -8,6 +8,7 @@ import pymupdf
 from PIL import ImageTk
 
 from core.model import MANUAL
+from core.version import resource_path
 from handlers.scan import ScanBox, view_matrix
 
 HINT = "상자 누르기: 빼기·다시 넣기 · 빈 곳 끌기: 새 상자 · Delete: 직접 그린 상자 지우기"
@@ -22,6 +23,7 @@ class ScanReviewWindow(ctk.CTkToplevel):
     def __init__(self, parent, path, views, finish):
         super().__init__(parent)
         self.title(f"스캔 쪽 확인 — {os.path.basename(path)}")
+        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("1000x820")
         self.minsize(720, 520)
         self.views = views
