@@ -2,7 +2,7 @@
 
 **v2.0.0을 `main`에 병합하고 GitHub 릴리즈를 게시했다**(`pii_masker_v2.0.0.exe`). 남은 것은 Microsoft 스토어 제출과 게시 후 README 다운로드 안내 수정이다(`docs/store_listing.md` 10·11절). 제출용 `dist/msix/pii_masker-2.0.0.msix`는 다른 컴퓨터에서는 `build.bat` → `python tools/make_msix.py`로 다시 만든다. 이름 예약은 2026-12-20부터 3개월 안에 제출해야 유지된다.
 
-- 설계서: `docs/superpowers/specs/2026-12-19-review-first-design.md`, 계획: `docs/superpowers/plans/2026-12-19-review-first.md`
+- 설계서: `docs/specs/2026-12-19-review-first-design.md`, 계획: `docs/plans/2026-12-19-review-first.md`
 
 ## 상태
 

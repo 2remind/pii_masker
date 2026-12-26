@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.14, customtkinter 6.0, tkinterdnd2, PyMuPDF 2.1, lxml, openpyxl, winrt OCR, pytest, PyInstaller 6.19
 
-**Spec:** `docs/superpowers/specs/2026-12-19-review-first-design.md` (먼저 읽는다)
+**Spec:** `docs/specs/2026-12-19-review-first-design.md` (먼저 읽는다)
 
 ## Global Constraints
 

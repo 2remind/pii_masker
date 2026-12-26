@@ -15,4 +15,3 @@ config.json
 # 가상 데이터로 만든 시험 문서는 올립니다.
 !tests/fixtures/**
 # oh-my-claudecode 상태 폴더
-.omc/
