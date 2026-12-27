@@ -225,7 +225,7 @@
 | `tools/` · `msix/` | 이전 버전과 결과 비교, 오픈소스 고지문·아이콘·스토어 패키지(MSIX) 생성 |
 | `tests/` | 가상 데이터로 문서를 만들어 확인하는 시험 |
 
-- [개발 계획서](docs/plan.md) · [버전 이력](docs/change.md) · [재현율 측정 보고](docs/recall.md) · [개인정보처리방침](docs/privacy.md)
+- [버전 이력](docs/change.md) · [재현율 측정 보고](docs/recall.md) · [개인정보처리방침](docs/privacy.md)
 - `evaluation/` — 가상 서식 36종을 만들고 재현율을 재는 도구
 - 시험에는 **가상 데이터만** 사용합니다. 실제 업무 문서는 저장소에 올리지 마세요.
 
