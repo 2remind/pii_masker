@@ -34,6 +34,7 @@
 - 찾는 항목: 성명, 생년월일, 주민·외국인등록번호, 주소, 연락처, 이메일, 계좌번호 등
 - 방식: 가리기, 가명, 부분 가리기 (PDF는 가리기)
 - 저장 전 검토 창에서 여러 파일의 후보를 한 번에 확인
+- 밝은 화면·어두운 화면 지원 (시스템 설정 따르기)
 - 인터넷에 접속하지 않습니다.
 
 ■ 꼭 알아두실 점
@@ -44,15 +45,20 @@
 
 ■ 오픈소스
 이 프로그램은 GNU AGPL-3.0 으로 배포하는 자유 소프트웨어입니다. 이 버전의 소스코드:
-https://github.com/2remind/pii_masker/releases/tag/v2.0.0
+https://github.com/2remind/pii_masker/releases/tag/v2.1.0
 
 ## 4. 새로운 기능
 
-(첫 게시라 비운다. 다음 버전부터 `docs/change.md`의 해당 버전 내용을 옮겨 쓴다.)
+`docs/change.md`의 해당 버전 내용을 옮겨 쓴다. 2.1.0:
+
+> • 화면을 보기 쉬운 서식 모양으로 새로 바꿨습니다.
+> • 화면 밝기 버튼을 넣었습니다. 시스템 설정·밝게·어둡게 중에서 고를 수 있습니다.
+> • 아이콘을 바꿨습니다.
+> • 파일 안의 일부를 해석하지 못해 검사하지 못한 경우 결과에 안내를 표시합니다.
 
 ## 5. 추가 사용 조건 (License terms)
 
-> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/pii_masker/releases/tag/v2.0.0
+> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/pii_masker/releases/tag/v2.1.0
 
 저작권 표시: `© 2026 2remind`
 
@@ -79,6 +85,12 @@ https://github.com/2remind/pii_masker/releases/tag/v2.0.0
 - [x] 커밋·푸시한 코드에서 `build.bat` → `python tools/make_msix.py`
 - [x] 점검용 MSIX 설치 점검(2026-12-20: 파일 4개 추가·검토·스캔 쪽 확인·저장·프로그램 정보·폴더 열기, 앱과 인증서 제거 확인)
 - [x] GitHub v2.0.0 릴리즈 게시(2026-12-20), 개인정보처리방침 URL이 열린다
+
+### 2.1.0 업데이트 제출 전
+
+- [ ] 커밋·푸시한 코드에서 `build.bat` → `python tools/make_msix.py`
+- [ ] GitHub v2.1.0 릴리즈 게시(AGPL 소스 공개. 설명·사용 조건의 주소가 열려야 한다)
+- [ ] 새 화면 사진 2장으로 교체
 
 ## 11. 게시된 뒤
 

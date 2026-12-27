@@ -8,7 +8,7 @@ from urllib.parse import unquote
 from core.data import has_surname
 from core.model import Cell, Document, TextUnit
 from core.patterns_util import parse_date
-from handlers.base import BaseHandler, HandlerError
+from handlers.base import UNREADABLE_NOTICE, BaseHandler, HandlerError
 from handlers.xmlzip import (Package, Segments, child, children, iter_local, local,
                              sibling_tag, sweep_tree, tree_strings)
 
@@ -85,6 +85,8 @@ class XlsxHandler(BaseHandler):
         self._read_other_parts()
         self._collect_authors()
         self._check_binary_parts()
+        if self.package.has_unreadable():
+            self.warn(UNREADABLE_NOTICE)
         return self.document
 
     def _add(self, uid, location, part, target, text=None):

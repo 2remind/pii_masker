@@ -282,3 +282,22 @@ def test_pivot_dates_and_numbers_stay_valid(tmp_path):
     assert dict(fields["연락처"].attrib) == {}
     score = fields["점수"]
     assert etree.QName(score[0]).localname == "n" and score.get("containsNumber") == "1"
+
+
+def test_unreadable_part_is_reported(tmp_path):
+    """해석하지 못해 그대로 옮긴 부분이 있으면 알린다."""
+    source = factory.make_xlsx(tmp_path / "명단.xlsx")
+    with zipfile.ZipFile(source, "a") as z:
+        z.writestr("xl/extra.xml", "<a>010-7777-6666</a><junk")
+    _, result = run(tmp_path, source=source)
+    assert result.status == "경고"
+    assert any("해석하지 못해" in w for w in result.warnings), result.warnings
+
+
+def test_malformed_vml_is_not_reported(tmp_path):
+    """엑셀이 만드는 VML 은 XML 규칙에 어긋날 수 있어 안내하지 않는다."""
+    source = factory.make_xlsx(tmp_path / "명단.xlsx")
+    with zipfile.ZipFile(source, "a") as z:
+        z.writestr("xl/drawings/vmlDrawing9.vml", "<xml><br></xml>")
+    _, result = run(tmp_path, source=source)
+    assert not any("해석하지 못해" in w for w in result.warnings), result.warnings

@@ -126,3 +126,9 @@ def test_bad_table_numbers_do_not_fail_the_file(tmp_path, old, new):
     result = run(tmp_path, source=source)
     assert result.status != "실패", result.warnings
     assert "홍길동" not in factory.zip_text(result.output)
+
+
+def test_unreadable_part_is_reported(tmp_path):
+    source = factory.make_hwpx(tmp_path / "a.hwpx", extra_parts=(("Contents/extra.xml", "<a><junk"),))
+    result = run(tmp_path, source=source)
+    assert any("해석하지 못해" in w for w in result.warnings), result.warnings

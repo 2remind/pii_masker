@@ -64,6 +64,12 @@ class Package:
         return [n for n in self.names
                 if n.lower().endswith(XML_SUFFIXES) and n not in self.removed]
 
+    def has_unreadable(self):
+        """해석하지 못해 검사 없이 그대로 옮기는 XML 부분이 있는지.
+        VML 은 엑셀이 만든 것도 XML 규칙에 어긋날 수 있어 셈에서 뺍니다."""
+        return any(self.data.get(n) and self.xml(n) is None
+                   for n in self.xml_names() if not n.lower().endswith(".vml"))
+
     def touch(self, name):
         self.dirty.add(name)
 

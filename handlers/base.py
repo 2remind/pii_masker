@@ -6,6 +6,9 @@ class HandlerError(Exception):
     """사용자에게 그대로 보여 줄 수 있는 오류 (원문을 담지 않습니다)."""
 
 
+UNREADABLE_NOTICE = "파일 안의 일부를 해석하지 못해 검사하지 않았습니다. 결과 파일을 확인하세요."
+
+
 class Cancelled(Exception):
     """사용자가 작업을 취소함."""
 

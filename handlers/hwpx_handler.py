@@ -7,7 +7,7 @@ from PIL import Image
 
 from core.data import has_surname
 from core.model import Cell, Document, TextUnit
-from handlers.base import BaseHandler, HandlerError
+from handlers.base import UNREADABLE_NOTICE, BaseHandler, HandlerError
 from handlers.xmlzip import (Package, Segments, child, children, iter_local, local,
                              sibling_tag, sweep_tree, tree_strings)
 
@@ -80,6 +80,8 @@ class HwpxHandler(BaseHandler):
             label = f"구역{number}" if "section" in part else "바탕쪽"
             self._read_section(part, root, label)
         self._collect_authors()
+        if self.package.has_unreadable():
+            self.warn(UNREADABLE_NOTICE)
         if any(n.startswith("BinData/") for n in self.package.names):
             self.warn("그림(사진·서명·도장)과 삽입 개체 안의 내용은 처리하지 않았습니다.")
         if any(n.startswith("Scripts/") for n in self.package.names):
