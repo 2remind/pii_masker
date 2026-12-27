@@ -62,7 +62,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.TkdndVersion = TkinterDnD._require(self)
         self.config_path = config_path or default_config_path()
         self.settings = load_settings(self.config_path)
-        ctk.set_appearance_mode(self.settings.appearance)
+        theme.set_mode(self.settings.appearance)
         self.files = []
         self.results = {}
         self.running = False
