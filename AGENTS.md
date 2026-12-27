@@ -10,6 +10,7 @@
 |---|---|
 | `pii_masker.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
+| `build_all.bat`, `tools/build_all.py` | 필요한 도구를 확인한 뒤 exe와 스토어 MSIX를 한 번에 만듦. 인증서 등록·스토어 제출은 하지 않음 |
 | `msix/identity.json` | 스토어 제품 ID(파트너센터 값과 같아야 함) |
 | `pii_masker.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성) |
 | `pytest.ini` | pytest 설정 |
