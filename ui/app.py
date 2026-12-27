@@ -17,11 +17,11 @@ from core.pipeline import CANCELLED, FAILED, handler_class
 from core.report import write_mapping, write_report
 from core.settings import load_settings, save_settings, valid_suffix
 from core.version import APP_NAME, VERSION, resource_path
+from ui import theme
 from ui.dialogs import InfoWindow, WordsWindow
-from ui.options_panel import BG, MUTED, OptionsPanel
+from ui.options_panel import OptionsPanel
 from ui.scan_review import ScanReviewWindow
 
-FONT = "Malgun Gothic"
 OUT_FOLDER_NAME = "비식별화 결과"
 CLOSE_TIMEOUT = 30_000      # 닫을 때 작업이 끝나기를 기다리는 시간(ms)
 LIMIT_NOTICE = ("자동 탐지는 100%가 아닙니다.\n"
@@ -62,6 +62,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.TkdndVersion = TkinterDnD._require(self)
         self.config_path = config_path or default_config_path()
         self.settings = load_settings(self.config_path)
+        ctk.set_appearance_mode(self.settings.appearance)
         self.files = []
         self.results = {}
         self.running = False
@@ -75,13 +76,14 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.iconbitmap(resource_path("pii_masker.ico"))
         self.geometry("1180x760")
         self.minsize(1000, 640)
-        self.configure(fg_color=BG)
         self.out_dir = tk.StringVar(self, self.settings.out_dir)
         self.suffix = tk.StringVar(self, self.settings.suffix)
         self._build_bottom()
         self.options_panel = OptionsPanel(self, self.settings, self._edit_words)
-        self.options_panel.pack(side="right", fill="y", padx=(0, 12), pady=12)
+        self.options_panel.pack(side="right", fill="y", padx=(0, 10), pady=(16, 10))
         self._build_files()
+        ctk.AppearanceModeTracker.add(self._restyle, self)
+        self._restyle()
         self.drop_target_register(DND_FILES)
         self.dnd_bind("<<Drop>>", self._dropped)
         self.protocol("WM_DELETE_WINDOW", self._close)
@@ -90,74 +92,105 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
 
     # ───────────────────────── 화면 구성 ─────────────────────────
     def _build_bottom(self):
-        bottom = ctk.CTkFrame(self, fg_color="white", corner_radius=0)
+        bottom = ctk.CTkFrame(self)
         bottom.pack(side="bottom", fill="x")
-        row = ctk.CTkFrame(bottom, fg_color="transparent")
-        row.pack(fill="x", padx=16, pady=(10, 4))
-        ctk.CTkLabel(row, text="저장 폴더").pack(side="left")
+        line = tk.Frame(bottom, height=1)
+        theme.paint(line, bg=theme.LINE)
+        line.pack(fill="x")
+        row = ctk.CTkFrame(bottom)
+        row.pack(fill="x", padx=16, pady=(12, 4))
+        ctk.CTkLabel(row, text="저장 폴더", font=theme.font(13, "bold")).pack(side="left")
         ctk.CTkEntry(row, textvariable=self.out_dir).pack(side="left", fill="x", expand=True, padx=8)
-        self.browse_button = ctk.CTkButton(row, text="찾기", width=70, command=self._browse)
+        self.browse_button = ctk.CTkButton(row, text="찾기", width=56, command=self._browse)
         self.browse_button.pack(side="left")
         ctk.CTkLabel(row, text="파일 이름: 원본이름 +").pack(side="left", padx=(16, 6))
         ctk.CTkEntry(row, textvariable=self.suffix, width=110).pack(side="left")
 
-        row = ctk.CTkFrame(bottom, fg_color="transparent")
-        row.pack(fill="x", padx=16, pady=(4, 12))
-        ctk.CTkButton(row, text="폴더 열기", width=110, height=38, fg_color="#475467",
-                      command=lambda: open_folder(self.out_dir.get())).pack(side="right")
-        ctk.CTkButton(row, text="프로그램 정보", width=100, height=38, fg_color="transparent",
-                      text_color=MUTED, hover_color="#EAECF0",
-                      command=lambda: InfoWindow(self)).pack(side="right", padx=(0, 10))
-        self.start_button = ctk.CTkButton(
-            row, text="비식별화 시작", width=170, height=38,
-            font=ctk.CTkFont(size=15, weight="bold"), command=self.start)
-        self.start_button.pack(side="right", padx=10)
-        self.progress = ctk.CTkProgressBar(row, width=260)
+        row = ctk.CTkFrame(bottom)
+        row.pack(fill="x", padx=16, pady=(6, 16))
+        # 오른쪽 단추를 먼저 넣어 긴 상태 글이 밀어내지 않게 합니다.
+        self.start_button = theme.PrimaryButton(row, text="비식별화 시작", width=150, command=self.start)
+        self.start_button.pack(side="right")
+        self.open_button = ctk.CTkButton(row, text="폴더 열기", width=90, height=theme.PRIMARY_H,
+                                         command=lambda: open_folder(self.out_dir.get()))
+        self.open_button.pack(side="right", padx=10)
+        theme.link_button(row, "프로그램 정보", lambda: InfoWindow(self),
+                          text_color=theme.SUB).pack(side="right")
+        self.btn_mode = theme.ModeButton(row, self.settings.appearance, command=self.set_appearance)
+        self.btn_mode.pack(side="left", padx=(0, 10))
+        self.progress = ctk.CTkProgressBar(row, width=200, height=10)
         self.progress.set(0)
         self.progress.pack(side="left")
-        self.status = ctk.CTkLabel(row, text="파일을 끌어다 놓으세요.", text_color=MUTED, anchor="w")
-        self.status.pack(side="left", padx=12, fill="x", expand=True)
+        self.status = ctk.CTkLabel(row, text="", width=1, font=theme.font(12), text_color=theme.SUB,
+                                   anchor="w", justify="left")
+        self.status.pack(side="left", padx=(12, 8), fill="x", expand=True)
+        self._status_font = theme.font(12)
+        self.status.bind("<Configure>", lambda e: self._show_status())
+        self.set_status("파일을 끌어다 놓으세요.")
+
+    def set_status(self, text):
+        """상태 글을 두 줄 안으로 보입니다. 넘치면 가운데를 줄입니다."""
+        self._status_text = text
+        self._show_status()
+
+    def _show_status(self):
+        width = self.status.winfo_width() / ctk.ScalingTracker.get_widget_scaling(self) - 8
+        text = self._status_text
+        if width > 40:      # 화면에 놓이기 전에는 그대로 둡니다.
+            text = theme.clip(text, self._status_font.measure, int(width))
+        if text != self.status.cget("text"):
+            self.status.configure(text=text)
 
     def _build_files(self):
-        left = ctk.CTkFrame(self, fg_color="white")
-        left.pack(side="left", fill="both", expand=True, padx=12, pady=12)
-        ctk.CTkLabel(left, text="파일 목록", anchor="w",
-                     font=ctk.CTkFont(size=16, weight="bold")).pack(fill="x", padx=14, pady=(10, 4))
-        bar = ctk.CTkFrame(left, fg_color="transparent")
-        bar.pack(side="bottom", fill="x", padx=14, pady=10)
+        left = ctk.CTkFrame(self)
+        left.pack(side="left", fill="both", expand=True, padx=(16, 12), pady=(16, 10))
+        bar = ctk.CTkFrame(left)
+        bar.pack(side="bottom", fill="x", pady=(8, 0))
         self.file_buttons = []
-        for text, command in (("파일 추가", self._choose), ("삭제", self.remove_selected),
-                              ("목록 비우기", self.clear_files)):
-            button = ctk.CTkButton(bar, text=text, width=110, command=command)
-            button.pack(side="left", padx=(0, 8))
+        for text, width, command in (("파일 추가", 82, self._choose), ("삭제", 52, self.remove_selected),
+                                     ("목록 비우기", 94, self.clear_files)):
+            button = ctk.CTkButton(bar, text=text, width=width, command=command)
+            button.pack(side="left", padx=(0, 6))
             self.file_buttons.append(button)
-        ctk.CTkLabel(bar, text="줄을 두 번 누르면 안내를 볼 수 있습니다.", text_color=MUTED,
-                     font=ctk.CTkFont(size=11)).pack(side="right")
+        ctk.CTkLabel(bar, text="줄을 두 번 누르면 안내를 볼 수 있습니다.", text_color=theme.SUB,
+                     font=theme.font(12)).pack(side="right")
 
-        frame = ctk.CTkFrame(left, fg_color="transparent")
-        frame.pack(fill="both", expand=True, padx=14)
+        self.table_border = tk.Frame(left)
+        theme.paint(self.table_border, bg=theme.LINE)
+        self.table_border.pack(fill="both", expand=True)
+        frame = ctk.CTkFrame(self.table_border, bg_color=theme.BG)
+        frame.pack(fill="both", expand=True, padx=1, pady=1)
         scale = ctk.ScalingTracker.get_widget_scaling(self)
-        style = ttk.Style(self)
-        style.configure("Treeview", rowheight=int(28 * scale), font=(FONT, 10))
-        style.configure("Treeview.Heading", font=(FONT, 10, "bold"))
         columns = (("file", "파일명", 280), ("format", "형식", 70),
                    ("status", "상태", 90), ("found", "탐지", 170))
         self.tree = ttk.Treeview(frame, columns=[c[0] for c in columns], show="headings")
         for key, title_, width in columns:
-            self.tree.heading(key, text=title_)
-            self.tree.column(key, width=int(width * scale),
-                             anchor="w" if key in ("file", "found") else "center")
-        self.tree.tag_configure(FAILED, foreground="#B42318")
-        scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        scroll.pack(side="right", fill="y")
+            anchor = "w" if key in ("file", "found") else "center"
+            self.tree.heading(key, text=title_, anchor=anchor)
+            self.tree.column(key, width=int(width * scale), anchor=anchor)
+        scroll = ctk.CTkScrollbar(frame, orientation="vertical", command=self.tree.yview, height=100)
         self.tree.pack(side="left", fill="both", expand=True)
+        theme.auto_scroll(self.tree, scroll)
         self.hint = ctk.CTkLabel(self.tree, text="여기에 파일을 끌어다 놓으세요\n(xlsx · xlsm · hwpx · pdf)",
-                                 text_color=MUTED, fg_color="white",
-                                 font=ctk.CTkFont(size=16))
+                                 text_color=theme.SUB, fg_color=theme.BG, bg_color=theme.BG,
+                                 font=theme.font(16))
         self.hint.place(relx=0.5, rely=0.45, anchor="center")
         self.tree.bind("<Delete>", lambda e: self.remove_selected())
         self.tree.bind("<Double-1>", self._show_detail)
+
+    # ───────────────────────── 화면 밝기 ─────────────────────────
+    def _restyle(self, _mode=None):
+        """ttk 표는 화면 밝기를 스스로 따라가지 않으므로 다시 칠합니다."""
+        theme.style_table(self, row_height=28)
+        self.tree.tag_configure(FAILED, foreground=theme.pick(theme.ERROR))
+
+    def set_appearance(self, mode):
+        self.settings.appearance = mode
+        self._save()
+
+    def destroy(self):
+        ctk.AppearanceModeTracker.remove(self._restyle)
+        super().destroy()
 
     # ───────────────────────── 파일 목록 ─────────────────────────
     def add_files(self, paths):
@@ -197,7 +230,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.results.clear()
         self.tree.delete(*self.tree.get_children())
         self.progress.set(0)
-        self.status.configure(text="파일을 끌어다 놓으세요.")
+        self.set_status("파일을 끌어다 놓으세요.")
         self._update_hint()
 
     def _update_hint(self):
@@ -289,9 +322,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.out_dir.set(out_dir)
         self._save()
         self.running = True
-        self.start_button.configure(text="취소", command=self.cancel)
-        for button in self.file_buttons:
-            button.configure(state="disabled")
+        self._running_buttons(True)
         self.progress.set(0)
         self.messages = queue.Queue()
         options = copy.deepcopy(settings.options)  # 처리 중에 화면에서 바꿔도 영향 없게
@@ -328,6 +359,17 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self._worker.start()
         self.after(50, self._poll)
 
+    def _running_buttons(self, running):
+        """처리 중에는 [비식별화 시작]을 보통 모양의 [취소]로 바꾸고 파일 단추를 잠급니다."""
+        if running:
+            self.start_button.configure(text="취소", command=self.cancel, fg_color=theme.BG,
+                                        hover_color=theme.HOVER, text_color=theme.TEXT, border_width=1)
+        else:
+            self.start_button.configure(text="비식별화 시작", command=self.start, fg_color=theme.ACCENT,
+                                        hover_color=theme.ACCENT_HOVER, text_color=theme.WHITE, border_width=0)
+        for button in self.file_buttons:
+            button.configure(state="disabled" if running else "normal")
+
     def _ask_worker(self, kind, *data):
         """(작업 스레드) 화면에 묻고 답을 기다립니다."""
         done, answer = threading.Event(), []
@@ -343,7 +385,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def cancel(self):
         if self.running:
             self.job.cancel()
-            self.status.configure(text="취소하는 중…")
+            self.set_status("취소하는 중…")
 
     def _poll(self):
         """작업 스레드가 보낸 소식을 화면에 반영합니다."""
@@ -369,8 +411,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
                     self._open_scan_review(*data)
             elif kind == "ocr":
                 path, done, total = data
-                self.status.configure(
-                    text=f"글자 인식 중 {done}/{total}쪽… {os.path.basename(path)}")
+                self.set_status(f"글자 인식 중 {done}/{total}쪽… {os.path.basename(path)}")
             elif kind == "done":
                 self._worker.join()     # 스레드가 끝난 뒤에 자동 수거를 다시 켭니다.
                 gc.collect()
@@ -389,8 +430,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         if result is None:
             busy = self.job is not None and self.job.cancelled
             if not busy:
-                self.status.configure(
-                    text=f"{verb} 중 {done + 1}/{total} … {os.path.basename(path)}")
+                self.set_status(f"{verb} 중 {done + 1}/{total} … {os.path.basename(path)}")
             if self.tree.exists(path):
                 self.tree.set(path, "status", f"{verb} 중")
             return
@@ -412,7 +452,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self.review_window = None
             answer(result)
 
-        self.status.configure(text="검토를 기다리는 중…")
+        self.set_status("검토를 기다리는 중…")
         try:
             self.review_window = ReviewWindow(self, reviews, number, finish)
         except Exception:
@@ -433,7 +473,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self.scan_review_window = None
             answer(result)
 
-        self.status.configure(text=f"스캔 쪽 확인을 기다리는 중… {os.path.basename(path)}")
+        self.set_status(f"스캔 쪽 확인을 기다리는 중… {os.path.basename(path)}")
         try:
             self.scan_review_window = ScanReviewWindow(self, path, views, finish)
         except Exception:
@@ -450,11 +490,9 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
 
     def _finished(self, results, replacer, report, error):
         self.running = False
-        self.start_button.configure(text="비식별화 시작", command=self.start)
-        for button in self.file_buttons:
-            button.configure(state="normal")
+        self._running_buttons(False)
         if error:
-            self.status.configure(text="처리 중 오류가 발생했습니다.")
+            self.set_status("처리 중 오류가 발생했습니다.")
             messagebox.showerror("오류", f"처리 중 오류가 발생했습니다. ({error})", parent=self)
             return
         saved = sum(bool(r.output) for r in results)
@@ -462,7 +500,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         cancelled = sum(r.status == CANCELLED for r in results)
         text = (f"취소됨: {saved}개 저장" if cancelled else f"완료: {saved}개 저장") \
             + (f", {failed}개 실패" if failed else "")
-        self.status.configure(text=text + " — 결과 파일을 직접 확인한 뒤 배포하세요.")
+        self.set_status(text + " — 결과 파일을 직접 확인한 뒤 배포하세요.")
         if self.options_panel.mapping_var.get() and replacer and replacer.mapping():
             self._save_mapping(replacer)
 

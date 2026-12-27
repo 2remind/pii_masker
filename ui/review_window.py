@@ -9,7 +9,7 @@ import customtkinter as ctk
 from core.model import type_label
 from core.review import AUTO, MAYBE, ORG
 from core.version import resource_path
-from ui.options_panel import MUTED
+from ui import theme
 
 ZONES = ((MAYBE, "확인 필요", True), (AUTO, "자동으로 가림", True),
          (ORG, "남기기로 한 기관 정보", False))      # (구역, 제목, 처음에 펼침)
@@ -57,21 +57,20 @@ class ReviewWindow(ctk.CTkToplevel):
         scale = ctk.ScalingTracker.get_widget_scaling(self)
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(side="bottom", fill="x", padx=14, pady=10)
-        self.skip_button = ctk.CTkButton(bar, text="이 파일 건너뛰기", width=150,
-                                         fg_color="#475467", command=self.skip_file)
+        self.skip_button = ctk.CTkButton(bar, text="이 파일 건너뛰기", width=150, command=self.skip_file)
         self.skip_button.pack(side="left")
         self.visited_label = ctk.CTkLabel(bar, text="")
         self.visited_label.pack(side="left", padx=12)
-        ctk.CTkButton(bar, text="선택대로 저장", width=150,
-                      command=self.accept).pack(side="right", padx=4)
-        ctk.CTkButton(bar, text="그만두기", width=100, fg_color="#475467",
+        self.save_button = theme.PrimaryButton(bar, text="선택대로 저장", width=150, command=self.accept)
+        self.save_button.pack(side="right", padx=4)
+        ctk.CTkButton(bar, text="그만두기", width=100, height=theme.PRIMARY_H,
                       command=self.cancel).pack(side="right", padx=4)
-        self.notice = ctk.CTkLabel(self, text="", anchor="w", text_color="#B54708")
+        self.notice = ctk.CTkLabel(self, text="", anchor="w", text_color=("#B54708", "#f5a524"))
         self.notice.pack(side="bottom", fill="x", padx=14)
 
         left = ctk.CTkFrame(self, fg_color="transparent")
         left.pack(side="left", fill="y", padx=(14, 6), pady=(10, 0))
-        self.files = ttk.Treeview(left, columns=("state",), selectmode="browse")
+        self.files = ttk.Treeview(self._bordered(left), columns=("state",), selectmode="browse")
         self.files.heading("#0", text="파일")
         self.files.heading("state", text="상태")
         self.files.column("#0", width=int(180 * scale))
@@ -84,15 +83,14 @@ class ReviewWindow(ctk.CTkToplevel):
         top = ctk.CTkFrame(right, fg_color="transparent")
         top.pack(fill="x")
         self.file_label = ctk.CTkLabel(top, text="", anchor="w",
-                                       font=ctk.CTkFont(size=14, weight="bold"))
+                                       font=theme.font(14, "bold"))
         self.file_label.pack(side="left", fill="x", expand=True)
-        ctk.CTkCheckBox(top, text="원문 보기", variable=self.reveal,
-                        command=self._fill).pack(side="right")
-        self.message = ctk.CTkLabel(right, text="", anchor="w", text_color=MUTED)
+        ctk.CTkCheckBox(top, text="원문 보기", variable=self.reveal, command=self._fill,
+                        **theme.CHECK).pack(side="right")
+        self.message = ctk.CTkLabel(right, text="", anchor="w", text_color=theme.SUB)
         self.message.pack(fill="x")
 
-        frame = ctk.CTkFrame(right, fg_color="transparent")
-        frame.pack(fill="both", expand=True)
+        frame = self._bordered(right)
         self.tree = ttk.Treeview(frame, columns=("type", "count", "context"),
                                  selectmode="browse")
         for key, title, width, stretch in (("#0", "값", 220, False), ("type", "유형", 100, False),
@@ -101,16 +99,23 @@ class ReviewWindow(ctk.CTkToplevel):
             self.tree.heading(key, text=title)
             self.tree.column(key, width=int(width * scale), stretch=stretch,
                              anchor="center" if key == "count" else "w")
-        scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        scroll.pack(side="right", fill="y")
+        scroll = ctk.CTkScrollbar(frame, orientation="vertical", command=self.tree.yview, height=100)
         self.tree.pack(side="left", fill="both", expand=True)
+        theme.auto_scroll(self.tree, scroll)
         self.tree.bind("<ButtonRelease-1>", self._clicked)
         self.tree.bind("<space>", self._space)
         self.tree.bind("<<TreeviewOpen>>", lambda e: self.expand(self.tree.focus()))
         ctk.CTkLabel(right, text="줄을 누르면 가릴지 바뀝니다. ☑ 가림 · ☐ 남김",
-                     anchor="w", text_color=MUTED,
-                     font=ctk.CTkFont(size=11)).pack(fill="x")
+                     anchor="w", text_color=theme.SUB, font=theme.font(12)).pack(fill="x")
+
+    def _bordered(self, master):
+        """1px 테두리 안의 틀. 표와 스크롤바를 담습니다."""
+        border = tk.Frame(master)
+        theme.paint(border, bg=theme.LINE)
+        border.pack(fill="both", expand=True)
+        inner = ctk.CTkFrame(border, bg_color=theme.BG)
+        inner.pack(fill="both", expand=True, padx=1, pady=1)
+        return inner
 
     # ───────────────────────── 파일 ─────────────────────────
     def _file_picked(self, event):

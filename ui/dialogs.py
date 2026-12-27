@@ -5,6 +5,7 @@ import customtkinter as ctk
 
 from core.settings import split_words
 from core.version import APP_NAME, SOURCE_URL, VERSION, resource_path
+from ui import theme
 
 
 class WordsWindow(ctk.CTkToplevel):
@@ -19,7 +20,7 @@ class WordsWindow(ctk.CTkToplevel):
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(side="bottom", fill="x", padx=14, pady=10)
         ctk.CTkButton(bar, text="취소", width=100, command=self.destroy).pack(side="right", padx=4)
-        ctk.CTkButton(bar, text="저장", width=100, command=self.save).pack(side="right", padx=4)
+        theme.PrimaryButton(bar, text="저장", width=100, command=self.save).pack(side="right", padx=4)
         self.boxes = []
         for title, words in (("추가로 가릴 단어 (한 줄에 하나)\n무조건 처리합니다.", options.add_words),
                              ("가리지 않을 단어 (한 줄에 하나)\n기관명, 대표 전화번호 등",
@@ -61,7 +62,7 @@ class InfoWindow(ctk.CTkToplevel):
                       command=lambda: self.show("LICENSE")).pack(side="left", padx=(0, 8))
         ctk.CTkButton(bar, text="오픈소스 고지", width=130,
                       command=lambda: self.show("THIRD_PARTY_NOTICES.txt")).pack(side="left")
-        ctk.CTkButton(bar, text="소스 코드 열기", width=130, fg_color="#475467",
+        ctk.CTkButton(bar, text="소스 코드 열기", width=130,
                       command=lambda: webbrowser.open(SOURCE_URL)).pack(side="right")
         self.text = ctk.CTkTextbox(self, border_width=1, wrap="word")
         self.text.pack(fill="both", expand=True, padx=14, pady=12)

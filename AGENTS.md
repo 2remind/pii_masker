@@ -21,7 +21,7 @@
 | Directory | 설명 |
 |---|---|
 | `core/` | 탐지 엔진·대체값·일괄 처리 (`core/AGENTS.md`) |
-| `ui/` | 화면: 주 화면·옵션·검토 창·스캔 쪽 확인 (`ui/AGENTS.md`) |
+| `ui/` | 화면: 주 화면·옵션·검토 창·스캔 쪽 확인, 공통 모양(`theme.py`) (`ui/AGENTS.md`) |
 | `tools/` | v1.1.0 결과 비교(`compare_v110.py`), 고지문 생성(`make_notices.py`), 스토어 패키지(`make_msix.py`)·아이콘·스토어 화면 사진 |
 | `handlers/` | 파일 형식별 처리기 (`handlers/AGENTS.md`) |
 | `evaluation/` | 재현율 측정 도구 (`evaluation/AGENTS.md`) |

@@ -50,3 +50,13 @@ def test_old_settings_turn_review_on_once(tmp_path):
     settings = load_settings(str(path))
     assert settings.review_first is True
     assert settings.options.add_words == ["가온초"]
+
+
+def test_appearance_is_remembered_and_old_files_follow_system(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"out_dir": "C:/a"}), encoding="utf-8")
+    assert load_settings(str(path)).appearance == "system"
+    assert save_settings(Settings(appearance="dark"), str(path))
+    assert load_settings(str(path)).appearance == "dark"
+    path.write_text(json.dumps({"appearance": "x"}), encoding="utf-8")
+    assert load_settings(str(path)).appearance == "system"

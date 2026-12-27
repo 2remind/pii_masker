@@ -10,6 +10,7 @@ from PIL import ImageTk
 from core.model import MANUAL
 from core.version import resource_path
 from handlers.scan import ScanBox, view_matrix
+from ui import theme
 
 HINT = "상자 누르기: 빼기·다시 넣기 · 빈 곳 끌기: 새 상자 · Delete: 직접 그린 상자 지우기"
 _DRAG = 4           # 이만큼(화면 점) 넘게 움직이면 누르기가 아니라 끌기입니다.
@@ -51,24 +52,25 @@ class ScanReviewWindow(ctk.CTkToplevel):
     def _build(self):
         top = ctk.CTkFrame(self, fg_color="transparent")
         top.pack(fill="x", padx=14, pady=(10, 4))
-        for text, step in (("◀ 이전", -1), ("다음 ▶", 1)):
-            ctk.CTkButton(top, text=text, width=90,
+        # 쪽 번호를 먼저 넣어 좁은 창에서도 잘리지 않게 합니다.
+        self.page_label = ctk.CTkLabel(top, text="")
+        self.page_label.pack(side="right")
+        for text, step in (("이전", -1), ("다음", 1)):
+            ctk.CTkButton(top, text=text, width=56,
                           command=lambda s=step: self.go(self.index + s)).pack(side="left", padx=(0, 6))
         ctk.CTkLabel(top, text="확대").pack(side="left", padx=(14, 6))
         for mode, text in _ZOOMS:
-            ctk.CTkButton(top, text=text, width=80, fg_color="#475467",
+            ctk.CTkButton(top, text=text, width=64,
                           command=lambda m=mode: self.set_zoom(m)).pack(side="left", padx=(0, 4))
-        ctk.CTkCheckBox(top, text="결과처럼 보기", variable=self.solid,
-                        command=self.draw).pack(side="left", padx=14)
-        self.page_label = ctk.CTkLabel(top, text="")
-        self.page_label.pack(side="right")
+        ctk.CTkCheckBox(top, text="결과처럼 보기", variable=self.solid, command=self.draw,
+                        **theme.CHECK).pack(side="left", padx=(10, 0))
 
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(side="bottom", fill="x", padx=14, pady=(4, 10))
-        self.save_button = ctk.CTkButton(bar, text="확인 완료 — 저장", width=160,
-                                         command=self.accept)
+        self.save_button = theme.PrimaryButton(bar, text="확인 완료 — 저장", width=160,
+                                               command=self.accept)
         self.save_button.pack(side="right", padx=4)
-        ctk.CTkButton(bar, text="이 파일 건너뛰기", width=140, fg_color="#475467",
+        ctk.CTkButton(bar, text="이 파일 건너뛰기", width=140, height=theme.PRIMARY_H,
                       command=self.cancel).pack(side="right", padx=4)
         self.status = ctk.CTkLabel(bar, text="", anchor="w")
         self.status.pack(side="left", fill="x", expand=True)
@@ -76,10 +78,10 @@ class ScanReviewWindow(ctk.CTkToplevel):
 
         frame = ctk.CTkFrame(self)
         frame.pack(fill="both", expand=True, padx=14, pady=4)
-        self.canvas = tk.Canvas(frame, background="#98A2B3", highlightthickness=0,
-                                width=900, height=640, cursor="crosshair")
-        vertical = tk.Scrollbar(frame, orient="vertical", command=self.canvas.yview)
-        horizontal = tk.Scrollbar(frame, orient="horizontal", command=self.canvas.xview)
+        self.canvas = tk.Canvas(frame, highlightthickness=0, width=900, height=640, cursor="crosshair")
+        theme.paint(self.canvas, background=("#98a2b3", "#3a3f45"))
+        vertical = ctk.CTkScrollbar(frame, orientation="vertical", command=self.canvas.yview, height=100)
+        horizontal = ctk.CTkScrollbar(frame, orientation="horizontal", command=self.canvas.xview, width=100)
         self.canvas.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
         vertical.pack(side="right", fill="y")
         horizontal.pack(side="bottom", fill="x")
@@ -142,7 +144,8 @@ class ScanReviewWindow(ctk.CTkToplevel):
             self._photo = ImageTk.PhotoImage(self._images[key], master=self)
         except Exception:
             # 보지 못한 쪽은 확인한 것으로 치지 않습니다.
-            self.canvas.create_text(20, 20, anchor="nw", text="쪽 그림을 만들지 못했습니다.")
+            self.canvas.create_text(20, 20, anchor="nw", text="쪽 그림을 만들지 못했습니다.",
+                                    fill=theme.pick(theme.TEXT))
             self._update_state()
             return
         self.matrix = view_matrix(view.size, view.rotation, zoom)

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from core.model import LEVELS, METHODS, TYPES, Options
 from core.pipeline import DEFAULT_SUFFIX
 
+APPEARANCES = ("system", "light", "dark")   # 화면 밝기
 _CHOICES = {"level": set(LEVELS), "address_scope": {"all", "detail"},
             "mask_length": {"keep", "fixed"}}
 
@@ -21,6 +22,7 @@ class Settings:
     report: bool = True         # 결과 보고서 저장
     save_mapping: bool = False  # 원문↔가명 대응표 저장
     notice_shown: bool = False  # 처음 실행 안내를 보았는지
+    appearance: str = "system"  # 화면 밝기
 
 
 def split_words(text):
@@ -65,6 +67,8 @@ def load_settings(path):
                 if isinstance(value, dict):
                     settings.options = _options(value)
             elif type(value) is type(getattr(settings, item.name)):
+                if item.name == "appearance" and value not in APPEARANCES:
+                    continue
                 if item.name != "suffix" or valid_suffix(value):
                     setattr(settings, item.name, value)
     except (OSError, ValueError, AttributeError):

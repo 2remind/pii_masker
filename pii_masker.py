@@ -5,18 +5,10 @@
    개인정보를 가리거나 가명으로 바꾼 새 파일을 저장합니다. 원본은 바꾸지 않습니다.
  - 모든 처리는 이 PC 안에서만 합니다. (인터넷에 연결하지 않음)
 """
-import customtkinter as ctk
-
-from ui.app import FONT, App
+from ui.app import App
 
 
 def main():
-    try:
-        ctk.ThemeManager.theme["CTkFont"]["family"] = FONT
-    except (KeyError, AttributeError):
-        pass
-    ctk.set_appearance_mode("light")
-    ctk.set_default_color_theme("blue")
     App().mainloop()
 
 
