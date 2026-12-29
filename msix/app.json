@@ -1,0 +1,11 @@
+{
+  "exe": "pii_masker.exe",
+  "display_name": "개인정보 비식별화 도우미",
+  "description": "엑셀·한글·PDF 파일의 개인정보를 가리거나 가명으로 바꾸는 프로그램",
+  "test_name": "PiiMasker.LocalTest",
+  "background": "#1F2A44",
+  "icon": "images/icon.png",
+  "version_file": "core/version.py",
+  "version_pattern": "^VERSION = \"([^\"]+)\"",
+  "msix_name": "pii_masker-{version}"
+}

@@ -11,6 +11,7 @@
 | `pii_masker.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
 | `build_all.bat`, `tools/build_all.py` | 필요한 도구를 확인한 뒤 exe와 스토어 MSIX를 한 번에 만듦. 끝나면 `dist\`에는 exe만, `dist\msix\`에는 `.msix`만 남기고 나머지는 `build\leftover\`로 옮김. 인증서 등록·스토어 제출은 하지 않음 |
+| `tools/build_all.py`, `tools/make_msix.py`의 원본 | `dev` 저장소의 `# build`. 여기의 복사본은 직접 고치지 않음. 앱마다 다른 MSIX 값(이름·exe·아이콘·버전 파일·함께 넣는 파일)은 `msix/app.json` |
 | `msix/identity.json` | 스토어 제품 ID(파트너센터 값과 같아야 함) |
 | `pii_masker.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성) |
 | `pytest.ini` | pytest 설정 |
