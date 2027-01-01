@@ -48,7 +48,7 @@
 
 ■ 오픈소스
 이 프로그램은 GNU AGPL-3.0 으로 배포하는 자유 소프트웨어입니다. 이 버전의 소스코드:
-https://github.com/2remind/pii_masker/releases/tag/v3.0.0
+https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.0
 
 ## 4. 새로운 기능
 
@@ -59,7 +59,7 @@ https://github.com/2remind/pii_masker/releases/tag/v3.0.0
 
 ## 5. 추가 사용 조건 (License terms)
 
-> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/pii_masker/releases/tag/v3.0.0
+> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.0
 
 저작권 표시: `© 2026 2remind`
 

@@ -4,7 +4,7 @@ import sys
 
 APP_NAME = "Moon 가명화"
 VERSION = "3.0.0"
-SOURCE_URL = "https://github.com/2remind/pii_masker"
+SOURCE_URL = "https://github.com/2remind/moon_pseudonym"
 
 
 def resource_path(name):

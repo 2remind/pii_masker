@@ -33,6 +33,6 @@ Microsoft Store로 설치한 경우 앱을 제거하면 `config.json`이 함께 
 
 ## 5. 문의
 
-<https://github.com/2remind/pii_masker/issues>
+<https://github.com/2remind/moon_pseudonym/issues>
 
 이슈는 누구나 볼 수 있으므로 개인정보가 든 문서나 화면은 올리지 마세요.

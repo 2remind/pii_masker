@@ -8,7 +8,7 @@
 2. **설치**를 누른 뒤 시작 메뉴에서 실행합니다. 업데이트는 스토어가 맡습니다.
 3. 처음 실행하면 사용 전 안내가 한 번 표시됩니다.
 
-버전별 소스 코드와 실행 파일은 [GitHub Releases](https://github.com/2remind/pii_masker/releases/latest)에서도 확인할 수 있습니다.
+버전별 소스 코드와 실행 파일은 [GitHub Releases](https://github.com/2remind/moon_pseudonym/releases/latest)에서도 확인할 수 있습니다.
 
 ---
 

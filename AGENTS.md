@@ -1,4 +1,4 @@
-# pii_masker
+# moon_pseudonym
 
 **Generated:** 2026-12-06 · **Updated:** 2026-12-20
 
