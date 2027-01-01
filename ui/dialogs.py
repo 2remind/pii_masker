@@ -22,7 +22,7 @@ class WordsWindow(ctk.CTkToplevel):
         ctk.CTkButton(bar, text="취소", width=100, command=self.destroy).pack(side="right", padx=4)
         theme.PrimaryButton(bar, text="저장", width=100, command=self.save).pack(side="right", padx=4)
         self.boxes = []
-        for title, words in (("추가로 가릴 단어 (한 줄에 하나)\n무조건 처리합니다.", options.add_words),
+        for title, words in (("추가로 가릴 단어 (한 줄에 하나)\n원문=바꿀 말 로 적으면 그 말로 바꿉니다.", options.add_words),
                              ("가리지 않을 단어 (한 줄에 하나)\n기관명, 대표 전화번호 등",
                               options.exclude_words)):
             column = ctk.CTkFrame(self, fg_color="transparent")
@@ -47,7 +47,8 @@ class InfoWindow(ctk.CTkToplevel):
     ABOUT = (f"{APP_NAME} v{VERSION}\n"
              "Copyright (C) 2026 2remind\n"
              "GNU Affero General Public License v3.0 (AGPL-3.0) 으로 배포합니다. 보증은 없습니다.\n"
-             f"소스 코드: {SOURCE_URL}")
+             f"소스 코드: {SOURCE_URL}\n\n"
+             "가명으로 바꾼 문서도 개인정보일 수 있습니다. 밖으로 내보내기 전에 소속 기관의 기준을 확인하세요.")
 
     def __init__(self, parent):
         super().__init__(parent)

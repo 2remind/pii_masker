@@ -46,7 +46,7 @@ def test_start_button_looks_plain_while_it_is_cancel(app):
     assert app.start_button.cget("text") == "취소"
     assert app.start_button.cget("fg_color") == theme.BG
     app._running_buttons(False)
-    assert app.start_button.cget("text") == "비식별화 시작"
+    assert app.start_button.cget("text") == "시작"
     assert app.start_button.cget("fg_color") == theme.ACCENT
 
 

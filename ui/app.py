@@ -14,7 +14,9 @@ from tkinterdnd2 import DND_FILES, TkinterDnD
 from core.job import BatchJob, list_review
 from core.model import type_label
 from core.pipeline import CANCELLED, FAILED, handler_class
-from core.report import write_mapping, write_report
+from core.replacer import Replacer
+from core.report import read_mapping, write_mapping, write_report
+from core.restore import RESTORED, RestoreJob
 from core.settings import load_settings, save_settings, valid_suffix
 from core.version import APP_NAME, VERSION, resource_path
 from ui import theme
@@ -22,10 +24,12 @@ from ui.dialogs import InfoWindow, WordsWindow
 from ui.options_panel import OptionsPanel
 from ui.scan_review import ScanReviewWindow
 
-OUT_FOLDER_NAME = "비식별화 결과"
+OUT_FOLDER_NAME = "Moon 가명화 결과"
 CLOSE_TIMEOUT = 30_000      # 닫을 때 작업이 끝나기를 기다리는 시간(ms)
 LIMIT_NOTICE = ("자동 탐지는 100%가 아닙니다.\n"
-                "결과 파일을 직접 열어 확인한 뒤에 배포하세요.")
+                "결과 파일을 직접 열어 확인한 뒤에 배포하세요.\n\n"
+                "가명으로 바꾼 문서도 개인정보일 수 있습니다.\n"
+                "밖으로 내보내기 전에 소속 기관의 기준을 확인하세요.")
 
 
 def default_config_path():
@@ -70,6 +74,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.scan_review_window = None
         self.job = None
         self.closing = False
+        self.mapping_entries = []       # 불러온 대응표. 설정 파일에는 적지 않습니다.
         self.messages = queue.Queue()
 
         self.title(f"{APP_NAME} v{VERSION}")
@@ -79,7 +84,8 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.out_dir = tk.StringVar(self, self.settings.out_dir)
         self.suffix = tk.StringVar(self, self.settings.suffix)
         self._build_bottom()
-        self.options_panel = OptionsPanel(self, self.settings, self._edit_words)
+        self.options_panel = OptionsPanel(self, self.settings, self._edit_words, self.load_mapping,
+                                          self.clear_mapping, self.restore)
         self.options_panel.pack(side="right", fill="y", padx=(0, 10), pady=(16, 10))
         self._build_files()
         ctk.AppearanceModeTracker.add(self._restyle, self)
@@ -109,7 +115,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         row = ctk.CTkFrame(bottom)
         row.pack(fill="x", padx=16, pady=(6, 16))
         # 오른쪽 단추를 먼저 넣어 긴 상태 글이 밀어내지 않게 합니다.
-        self.start_button = theme.PrimaryButton(row, text="비식별화 시작", width=150, command=self.start)
+        self.start_button = theme.PrimaryButton(row, text="시작", width=150, command=self.start)
         self.start_button.pack(side="right")
         self.open_button = ctk.CTkButton(row, text="폴더 열기", width=90, height=theme.PRIMARY_H,
                                          command=lambda: open_folder(self.out_dir.get()))
@@ -334,8 +340,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             return self._ask_worker("scan_review", path, views)
 
         messages = self.messages
+        replacer = Replacer(options)
+        replacer.load(self.mapping_entries)
         self.job = job = BatchJob(
-            paths, options, out_dir, settings.suffix or "",
+            paths, options, out_dir, settings.suffix or "", replacer=replacer,
             progress=lambda *a: messages.put(("progress", a)),
             review=list_review(ask) if settings.review_first else None,
             page_review=page_review,    # 스캔 쪽 확인은 설정과 상관없이 항상 합니다.
@@ -351,6 +359,9 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             except Exception as error:
                 messages.put(("done", ([], None, "", type(error).__name__)))
 
+        self._start_worker(worker)
+
+    def _start_worker(self, worker):
         # 닫은 창의 Tk 객체를 작업 스레드가 수거하면 Tcl 이 죽으므로,
         # 작업하는 동안에는 화면 스레드에서만 수거합니다. (_poll)
         gc.disable()
@@ -359,15 +370,79 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self._worker.start()
         self.after(50, self._poll)
 
+    # ───────────────────────── 대응표 ─────────────────────────
+    def load_mapping(self, path=None):
+        path = path or filedialog.askopenfilename(
+            parent=self, title="이전 대응표 불러오기", filetypes=[("엑셀", "*.xlsx")])
+        if not path:
+            return
+        try:
+            entries = read_mapping(path)
+        except ValueError:
+            messagebox.showerror("대응표", "대응표가 아니거나 읽을 수 없는 파일입니다.", parent=self)
+            return
+        self.mapping_entries = entries
+        self.options_panel.show_mapping(f"{os.path.basename(path)} · {len(entries)}건")
+
+    def clear_mapping(self):
+        if not self.running:
+            self.mapping_entries = []
+            self.options_panel.show_mapping("")
+
+    def restore(self):
+        """목록의 가명 문서를 대응표로 되돌립니다."""
+        if self.running:
+            return
+        if not self.files:
+            messagebox.showinfo("안내", "먼저 되돌릴 가명 문서를 추가하세요.", parent=self)
+            return
+        if not self.mapping_entries:
+            self.load_mapping()
+        if not self.mapping_entries or not messagebox.askyesno(
+                "원문으로 되돌리기", f"목록의 파일 {len(self.files)}개를 대응표로 되돌립니다.\n"
+                "결과 파일에는 실제 개인정보가 들어갑니다. 계속할까요?", icon="warning", parent=self):
+            return
+        settings = self.collect_settings()
+        out_dir = os.path.normpath(
+            settings.out_dir or os.path.join(os.path.dirname(self.files[0]), OUT_FOLDER_NAME))
+        self.out_dir.set(out_dir)
+        self.running = True
+        self._running_buttons(True)
+        self.progress.set(0)
+        self.messages = messages = queue.Queue()
+        self.job = job = RestoreJob(self.files, self.mapping_entries,
+                                    copy.deepcopy(settings.options), out_dir)
+
+        def worker():
+            try:
+                results, skipped = job.run(lambda *a: messages.put(("progress", a)))
+                messages.put(("restored", (results, skipped)))
+            except Exception as error:
+                messages.put(("done", ([], None, "", type(error).__name__)))
+
+        self._start_worker(worker)
+
+    def _restored(self, results, skipped):
+        saved = sum(r.status == RESTORED for r in results)
+        text = f"되돌림: {saved}개 저장"
+        if saved < len(results):
+            text += f", {len(results) - saved}개는 줄을 두 번 눌러 확인하세요"
+        self.set_status(text + ". 결과 파일에는 실제 개인정보가 있습니다.")
+        if skipped:
+            messagebox.showinfo("원문으로 되돌리기",
+                                f"되돌리지 못하는 값이 대응표에 {skipped}개 있습니다.", parent=self)
+
     def _running_buttons(self, running):
-        """처리 중에는 [비식별화 시작]을 보통 모양의 [취소]로 바꾸고 파일 단추를 잠급니다."""
+        """처리 중에는 [시작]을 보통 모양의 [취소]로 바꾸고 파일 단추를 잠급니다."""
         if running:
             self.start_button.configure(text="취소", command=self.cancel, fg_color=theme.BG,
                                         hover_color=theme.HOVER, text_color=theme.TEXT, border_width=1)
         else:
-            self.start_button.configure(text="비식별화 시작", command=self.start, fg_color=theme.ACCENT,
+            self.start_button.configure(text="시작", command=self.start, fg_color=theme.ACCENT,
                                         hover_color=theme.ACCENT_HOVER, text_color=theme.WHITE, border_width=0)
-        for button in self.file_buttons:
+        panel = self.options_panel
+        for button in (*self.file_buttons, panel.load_button, panel.clear_button,
+                       panel.restore_button):
             button.configure(state="disabled" if running else "normal")
 
     def _ask_worker(self, kind, *data):
@@ -412,13 +487,17 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             elif kind == "ocr":
                 path, done, total = data
                 self.set_status(f"글자 인식 중 {done}/{total}쪽… {os.path.basename(path)}")
-            elif kind == "done":
+            elif kind in ("done", "restored"):
                 self._worker.join()     # 스레드가 끝난 뒤에 자동 수거를 다시 켭니다.
                 gc.collect()
                 gc.enable()
                 if self.closing:
                     self.running = False
                     self.destroy()
+                elif kind == "restored":
+                    self.running = False
+                    self._running_buttons(False)
+                    self._restored(*data)
                 else:
                     self._finished(*data)
                 return

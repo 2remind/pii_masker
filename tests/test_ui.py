@@ -78,7 +78,7 @@ def test_processing_updates_list_and_saves_result(app, tmp_path):
     wait(app)
     values = app.tree.item(app.tree.get_children()[0], "values")
     assert values[2] == "완료" and values[3] == "1건"
-    out = os.path.join(str(tmp_path), "비식별화 결과")
+    out = os.path.join(str(tmp_path), "Moon 가명화 결과")
     assert app.out_dir.get() == os.path.normpath(out)
     assert "a_비식별.xlsx" in os.listdir(out)
     assert any(name.startswith("비식별화_결과_") for name in os.listdir(out))
@@ -119,7 +119,7 @@ def test_current_options_apply_even_if_settings_cannot_be_saved(app, tmp_path):
         app.options_panel.type_vars["phone"].set(False)
         app.start()
         wait(app)
-        out = os.path.join(str(tmp_path), "비식별화 결과", "a_비식별.xlsx")
+        out = os.path.join(str(tmp_path), "Moon 가명화 결과", "a_비식별.xlsx")
         ws = openpyxl.load_workbook(out).active
         assert ws["B1"].value == "■■■" and ws["B2"].value == "010-1234-5678"
     finally:
@@ -133,7 +133,7 @@ def test_start_button_becomes_cancel_while_running(app, tmp_path):
     app.start()
     assert app.start_button.cget("text") == "취소"
     wait(app)
-    assert app.start_button.cget("text") == "비식별화 시작"
+    assert app.start_button.cget("text") == "시작"
 
 
 def test_cancel_marks_remaining_files(app, tmp_path):
@@ -210,7 +210,7 @@ def test_closing_while_working_or_reviewing_exits(app, tmp_path, review):
     script.write_text(CLOSING.format(root=root, config=str(tmp_path / "config.json"),
                                      review=review, source=source), encoding="utf-8")
     assert subprocess.run([sys.executable, str(script)], timeout=20).returncode == 0
-    out = tmp_path / "비식별화 결과"
+    out = tmp_path / "Moon 가명화 결과"
     assert not out.exists() or os.listdir(out) == []
 
 

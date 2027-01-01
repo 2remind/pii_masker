@@ -34,7 +34,9 @@ HIGH, MEDIUM, LOW = 3, 2, 1
 CONFIDENCE_LABEL = {HIGH: "높음", MEDIUM: "중간", LOW: "낮음"}
 LEVELS = {"conservative": HIGH, "standard": MEDIUM, "aggressive": LOW}
 
-METHODS = {"mask": "가리기", "pseudo": "가명", "partial": "부분 가리기"}
+METHODS = {"pseudo": "가명화", "mask": "가리기", "partial": "부분 가리기"}
+
+DEFAULT_METHOD = "pseudo"
 
 
 def default_enabled():
@@ -57,7 +59,7 @@ class Options:
     clean_doc_info: bool = True
 
     def method_for(self, type_):
-        return self.methods.get(type_, "mask")
+        return self.methods.get(type_, DEFAULT_METHOD)
 
 
 @dataclass

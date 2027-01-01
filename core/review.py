@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from core.detectors.context import Headers
 from core.engine import detect
 from core.model import LOW, Detection, Options
-from core.replacer import Replacer
+from core.replacer import Replacer, value_id
 from core.sweep import Sweeper, value_key
 
 MAYBE, AUTO, ORG = "maybe", "auto", "org"
@@ -70,6 +70,26 @@ class FileReview:
 
     def _partial(self, type_, text):
         return _flat(self._preview.replace(type_, text, "partial"))
+
+    def can_edit(self):
+        handler = self.job.handler
+        return handler is not None and "pseudo" in handler.allowed_methods
+
+    def new_text(self, group):
+        """저장할 때 들어갈 글자. 저장과 같은 생성기를 씁니다."""
+        replacer = self.job.replacer or self._preview
+        return _flat(replacer.resolve(group.type, group.value,
+                                      self.job.handler.allowed_methods)[1])
+
+    def override(self, group, text):
+        """직접 적은 값. 비우면 자동으로 만든 값으로 돌아갑니다."""
+        replacer = self.job.replacer
+        key = value_id(group.type, group.value)
+        text = "".join(c for c in text if c.isprintable()).strip()
+        if text:
+            replacer.overrides[key] = text
+        else:
+            replacer.overrides.pop(key, None)
 
     def value_text(self, group, reveal):
         return _flat(group.value) if reveal else self._partial(group.type, group.value)

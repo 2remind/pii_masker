@@ -4,7 +4,7 @@ import os
 
 import openpyxl
 
-from core.model import CONFIDENCE_LABEL, METHODS, type_label
+from core.model import CONFIDENCE_LABEL, CUSTOM, METHODS, TYPES, type_label
 from core.output import unique_path
 
 
@@ -44,8 +44,28 @@ def write_report(results, out_dir):
     return path
 
 
+MAPPING_HEADER = ("유형", "원문", "대체값")
+
+
+def read_mapping(path):
+    """write_mapping 이 만든 표를 (유형, 원문, 대체값) 목록으로. 모양이 다르면 ValueError."""
+    keys = {type_label(key): key for key in (*TYPES, CUSTOM)}
+    try:
+        book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except Exception as error:
+        raise ValueError("unreadable") from error
+    try:
+        rows = book.worksheets[0].iter_rows(values_only=True)
+        if tuple(next(rows, ()))[:3] != MAPPING_HEADER:
+            raise ValueError("header")
+        return [(keys[row[0]], str(row[1]), str(row[2])) for row in rows
+                if len(row) >= 3 and row[0] in keys and row[1] is not None and row[2] is not None]
+    finally:
+        book.close()
+
+
 def write_mapping(mapping, path):
     """원문↔대체값 대응표. 다시 식별할 수 있는 열쇠이므로 따로 보관해야 합니다."""
-    rows = [["유형", "원문", "대체값"]] + [[type_label(t), o, r] for t, o, r in mapping]
+    rows = [list(MAPPING_HEADER)] + [[type_label(t), o, r] for t, o, r in mapping]
     _write_book(path, [("대응표", rows, (20, 40, 40))])
     return path

@@ -65,6 +65,7 @@ class FileJob:
     options: Options = None     # 이 파일에 쓰는 설정 (스캔 쪽이 있으면 적극적 탐지)
     base_options: Options = None    # 사용자가 고른 설정
     skipped: bool = False
+    replacer: object = None      # 검토 창의 미리보기와 저장이 함께 씁니다.
 
 
 def _on_scan(handler, detection):
@@ -157,8 +158,8 @@ def _candidates(job, sweeper):
 def _finish(job, replacer, out_dir, suffix):
     result, handler, options = job.result, job.handler, job.options
     selected = [d for d in job.detections if d.selected]
-    replacer.add_real_names(d.original for d in job.detections if d.type == "name")
-    replacer.assign(selected, handler.allowed_methods)
+    replacer.prepare(job.detections)
+    fallbacks = replacer.assign(selected, handler.allowed_methods)
     sweeper = _sweeper(job, replacer)
     stem, extension = os.path.splitext(os.path.basename(result.path))
     os.makedirs(out_dir, exist_ok=True)
@@ -198,6 +199,10 @@ def _finish(job, replacer, out_dir, suffix):
                      for box in getattr(handler, "confirmed", None) or []
                      if box.on and box.source == MANUAL]
     result.warnings += handler.warnings
+    if fallbacks:
+        result.warnings.append(f"가명을 만들지 못해 가린 값 {fallbacks}건")
+    if replacer.dropped:
+        result.warnings.append("이전 대응표의 가명 일부가 문서의 실제 이름과 같아 새로 만들었습니다.")
     if sweeper.find(stem):
         result.warnings.append("파일 이름에 개인정보가 들어 있습니다. 이름을 바꿔 주세요.")
     result.status = WARNING if result.warnings else DONE

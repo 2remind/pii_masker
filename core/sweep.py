@@ -4,7 +4,7 @@ import re
 from core.detectors.propagate import (_SPACE, _trie_pattern, DISTINCT_TYPES, name_key,
                                       search_patterns)
 from core.engine import word_pattern
-from core.model import LEVELS
+from core.model import LEVELS, METHODS
 from core.normalize import compact
 
 
@@ -65,11 +65,11 @@ class Sweeper:
         """(시작, 끝, 대체값, 처리 방식) 목록."""
         result = []
         for start, end, type_ in self.find(text):
-            method = self.replacer.options.method_for(type_)
-            if self.allowed and method not in self.allowed:
-                method = "mask"
-            result.append((start, end, self.replacer.replace(type_, text[start:end], method),
-                           method))
+            original = text[start:end]
+            method, new, _ = self.replacer.resolve(type_, original,
+                                                   self.allowed or tuple(METHODS))
+            self.replacer.record(type_, original, new)
+            result.append((start, end, new, method))
         return result
 
     def text(self, text):

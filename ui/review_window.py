@@ -7,16 +7,19 @@ from tkinter import messagebox, ttk
 import customtkinter as ctk
 
 from core.model import type_label
+from core.normalize import compact
 from core.review import AUTO, MAYBE, ORG
 from core.version import resource_path
 from ui import theme
 
-ZONES = ((MAYBE, "확인 필요", True), (AUTO, "자동으로 가림", True),
+ZONES = ((MAYBE, "확인 필요", True), (AUTO, "자동으로 바꿈", True),
          (ORG, "남기기로 한 기관 정보", False))      # (구역, 제목, 처음에 펼침)
 MARKS = {True: "☑", False: "☐", None: "◪"}
 PARTIAL_NOTICE = "일부만 가리면 수식·숨은 위치의 같은 값은 남습니다."
 SCAN_MESSAGE = "스캔 쪽은 다음 단계에서 쪽 그림으로 확인합니다."
 NOTHING = "찾은 개인정보가 없습니다. 파일을 직접 확인하세요."
+PDF_NOTICE = "PDF는 가리기만 합니다."
+REAL_VALUE = "문서에 있는 실제 값입니다. 다른 값을 적으세요."
 
 
 def _names(reviews):
@@ -42,6 +45,7 @@ class ReviewWindow(ctk.CTkToplevel):
         self.names = _names(reviews)
         self.current = None
         self.rows = {}              # 줄 -> (묶음, 자리 또는 None)
+        self.editor = None          # (입력 칸, 묶음)
         self.reveal = tk.BooleanVar(self, False)
         self.protocol("WM_DELETE_WINDOW", self.cancel)
         self._build()
@@ -91,11 +95,12 @@ class ReviewWindow(ctk.CTkToplevel):
         self.message.pack(fill="x")
 
         frame = self._bordered(right)
-        self.tree = ttk.Treeview(frame, columns=("type", "count", "context"),
+        self.tree = ttk.Treeview(frame, columns=("new", "type", "count", "context"),
                                  selectmode="browse")
-        for key, title, width, stretch in (("#0", "값", 220, False), ("type", "유형", 100, False),
+        for key, title, width, stretch in (("#0", "찾은 값", 200, False), ("new", "바꿀 값", 180, False),
+                                           ("type", "유형", 100, False),
                                            ("count", "곳", 60, False),
-                                           ("context", "주변 글자", 320, True)):
+                                           ("context", "주변 글자", 220, True)):
             self.tree.heading(key, text=title)
             self.tree.column(key, width=int(width * scale), stretch=stretch,
                              anchor="center" if key == "count" else "w")
@@ -104,8 +109,9 @@ class ReviewWindow(ctk.CTkToplevel):
         theme.auto_scroll(self.tree, scroll)
         self.tree.bind("<ButtonRelease-1>", self._clicked)
         self.tree.bind("<space>", self._space)
+        self.tree.bind("<F2>", lambda e: self.edit(self.tree.focus()))
         self.tree.bind("<<TreeviewOpen>>", lambda e: self.expand(self.tree.focus()))
-        ctk.CTkLabel(right, text="줄을 누르면 가릴지 바뀝니다. ☑ 가림 · ☐ 남김",
+        ctk.CTkLabel(right, text="줄을 누르면 바꿀지 정합니다. ☑ 바꿈 · ☐ 남김      바꿀 값 칸을 누르거나 F2를 누르면 고칩니다.",
                      anchor="w", text_color=theme.SUB, font=theme.font(12)).pack(fill="x")
 
     def _bordered(self, master):
@@ -124,6 +130,7 @@ class ReviewWindow(ctk.CTkToplevel):
             self.select_file(int(picked[0]))
 
     def select_file(self, index):
+        self.commit_edit()
         self.current = index
         review = self.reviews[index]
         review.visited = True
@@ -148,6 +155,7 @@ class ReviewWindow(ctk.CTkToplevel):
 
     # ───────────────────────── 목록 ─────────────────────────
     def _fill(self):
+        self.commit_edit()
         review = self.reviews[self.current]
         self.tree.delete(*self.tree.get_children())
         self.rows = {}
@@ -165,7 +173,7 @@ class ReviewWindow(ctk.CTkToplevel):
                 number += 1
                 self.rows[row] = (group, None)
                 self.tree.insert(parent, "end", iid=row, values=(
-                    type_label(group.type), f"{group.count}곳",
+                    review.new_text(group), type_label(group.type), f"{group.count}곳",
                     review.context_text(group.spots[0], reveal)))
                 self.tree.insert(row, "end", iid=row + "+")     # 펼칠 때 채웁니다.
         empty = ""
@@ -185,7 +193,7 @@ class ReviewWindow(ctk.CTkToplevel):
             child = f"{row}s{index}"
             self.rows[child] = (group, spot)
             self.tree.insert(row, "end", iid=child, values=(
-                "", f"{len(spot.places)}곳", review.context_text(spot, self.reveal.get())))
+                "", "", f"{len(spot.places)}곳", review.context_text(spot, self.reveal.get())))
         self._mark()
 
     def _mark(self):
@@ -233,17 +241,68 @@ class ReviewWindow(ctk.CTkToplevel):
         if self.tree.identify_region(event.x, event.y) not in ("tree", "cell"):
             return
         row = self.tree.identify_row(event.y)
-        if row.startswith("z:") and self.tree.identify_column(event.x) != "#3":
+        column = self.tree.identify_column(event.x)
+        if row.startswith("z:") and column != "#4":
             return
-        if row:
+        if column == "#1" and row in self.rows and self.rows[row][1] is None:
+            self.edit(row)
+        elif row:
             self.toggle(row)
 
     def _space(self, event):
         self.toggle(self.tree.focus())
         return "break"
 
+    # ───────────────────────── 바꿀 값 고치기 ─────────────────────────
+    def edit(self, row):
+        """바꿀 값 칸 위에 입력 칸을 놓습니다."""
+        self.commit_edit()
+        if row not in self.rows or self.rows[row][1] is not None:
+            return
+        review = self.reviews[self.current]
+        if not review.can_edit():
+            self.notice.configure(text=PDF_NOTICE)
+            return
+        box = self.tree.bbox(row, "new")
+        if not box:
+            return
+        entry = ttk.Entry(self.tree)
+        entry.insert(0, self.tree.set(row, "new"))
+        entry.select_range(0, "end")
+        entry.place(x=box[0], y=box[1], width=box[2], height=box[3])
+        entry.bind("<Return>", lambda e: self.commit_edit())
+        entry.bind("<FocusOut>", lambda e: self.commit_edit())
+        entry.bind("<Escape>", lambda e: self.cancel_edit())
+        self.editor = entry, self.rows[row][0]
+        entry.focus_set()
+
+    def cancel_edit(self):
+        if self.editor:
+            entry, self.editor = self.editor[0], None
+            entry.destroy()
+
+    def commit_edit(self):
+        if not self.editor:
+            return
+        (entry, group), review = self.editor, self.reviews[self.current]
+        text = entry.get()
+        self.cancel_edit()
+        if text == review.new_text(group):
+            return
+        typed = compact(text)
+        if any(len(value) > 1 and value in typed
+               for r in self.reviews for value in (compact(g.value) for g in r.groups)):
+            self.notice.configure(text=REAL_VALUE)
+            return
+        review.override(group, text)
+        self._mark()
+        for row, (other, spot) in self.rows.items():
+            if spot is None:
+                self.tree.set(row, "new", review.new_text(other))
+
     # ───────────────────────── 마침 ─────────────────────────
     def accept(self):
+        self.commit_edit()
         unseen = [[g for g in r.zone(MAYBE) if g.state is not True]
                   for r in self.reviews if not r.visited and not r.job.skipped]
         unseen = [groups for groups in unseen if groups]

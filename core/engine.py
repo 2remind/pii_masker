@@ -21,7 +21,8 @@ def word_pattern(word):
 
 def _custom(doc, options):
     results = []
-    for word in options.add_words:
+    for entry in options.add_words:
+        word = entry.partition("=")[0]
         if not compact(word):
             continue
         pattern = word_pattern(word)

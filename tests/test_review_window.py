@@ -91,7 +91,7 @@ def test_zones_are_listed_candidates_first(open_window, tmp_path):
                                       [""], ["김하준"]])
     window = open_window(path, options=Options(exclude_org=True), number=2)
     assert [window.tree.item(r, "text") for r in window.tree.get_children()] == [
-        "확인 필요 1", "자동으로 가림 1", "남기기로 한 기관 정보 1"]
+        "확인 필요 1", "자동으로 바꿈 1", "남기기로 한 기관 정보 1"]
     assert not window.tree.item("z:org", "open")
     assert "2번째 묶음" in window.title()
 
@@ -119,7 +119,7 @@ def test_shared_string_places_toggle_together(open_window, tmp_path):
     factory.to_shared_strings(path)
     window = open_window(path)
     row = rows(window, "auto")[0]
-    assert window.tree.item(row, "values")[1] == "2곳"
+    assert window.tree.item(row, "values")[2] == "2곳"
     window.expand(row)
     assert len(window.tree.get_children(row)) == 1
     assert "Sheet!A2, Sheet!A3" in window.tree.item(window.tree.get_children(row)[0], "text")
@@ -219,5 +219,5 @@ def test_review_to_saved_file(app, tmp_path):
         app.update()
         time.sleep(0.02)
     assert not app.running
-    ws = openpyxl.load_workbook(tmp_path / "비식별화 결과" / "a_비식별.xlsx").active
+    ws = openpyxl.load_workbook(tmp_path / "Moon 가명화 결과" / "a_비식별.xlsx").active
     assert (ws["B1"].value, ws["A3"].value, ws["A4"].value) == ("■■■", "■■■", "박지호")
