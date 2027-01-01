@@ -137,3 +137,61 @@ def test_restore_without_match_saves_nothing(tmp_path):
 def test_mapping_of_wrong_shape_is_rejected(tmp_path):
     with pytest.raises(ValueError):
         read_mapping(book(tmp_path / "x.xlsx", [["아무", "표"]]))
+
+
+def test_edit_box_and_restore_in_window(tmp_path, monkeypatch):
+    tkinter = pytest.importorskip("tkinter")
+    from ui import app as app_module
+    try:
+        app = app_module.App(config_path=str(tmp_path / "config.json"), startup=False)
+    except tkinter.TclError as error:
+        pytest.skip(f"화면을 만들 수 없습니다: {error}")
+    import time
+
+    def wait(done):
+        end = time.time() + 15
+        while not done() and time.time() < end:
+            app.update()
+            time.sleep(0.02)
+        assert done()
+
+    try:
+        source = book(tmp_path / "a.xlsx", ROWS)
+        app.add_files([source])
+        app.options_panel.mapping_var.set(False)
+        app.start()
+        wait(lambda: app.review_window is not None)
+        window = app.review_window
+        row = next(r for r, (g, s) in window.rows.items() if g.value == "홍길동" and s is None)
+        window.tree.see(row)
+        app.update()
+        window.edit(row)
+        entry = window.editor[0]
+        entry.delete(0, "end")
+        entry.insert(0, factory.PHONE)          # 문서의 실제 값은 받지 않습니다.
+        window.commit_edit()
+        assert window.notice.cget("text") == "문서에 있는 실제 값입니다. 다른 값을 적으세요."
+        window.edit(row)
+        entry = window.editor[0]
+        entry.delete(0, "end")
+        entry.insert(0, "김하늘")
+        window.commit_edit()
+        assert window.tree.set(row, "new") == "김하늘"
+        window.accept()
+        wait(lambda: not app.running)
+        output = app.results[app.files[0]].output
+        assert values(output)[1][0] == "김하늘"
+
+        table = str(tmp_path / "map.xlsx")
+        write_mapping([("name", "홍길동", "김하늘")], table)
+        app.load_mapping(table)
+        app.clear_files()
+        app.add_files([output])
+        monkeypatch.setattr(app_module.messagebox, "askyesno", lambda *a, **k: True)
+        monkeypatch.setattr(app_module.messagebox, "showinfo", lambda *a, **k: None)
+        app.restore()
+        wait(lambda: not app.running)
+        restored = app.results[app.files[0]]
+        assert values(restored.output)[1][0] == "홍길동"
+    finally:
+        app.destroy()

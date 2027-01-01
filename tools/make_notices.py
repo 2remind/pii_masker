@@ -156,8 +156,8 @@ def sections():
 
 
 def main():
-    head = ("개인정보 비식별화 도우미에 함께 들어 있는 오픈소스 소프트웨어의 고지입니다.\n"
-            "개인정보 비식별화 도우미 자체는 GNU AGPL-3.0 으로 배포합니다(LICENSE 파일).\n"
+    head = ("Moon 가명화에 함께 들어 있는 오픈소스 소프트웨어의 고지입니다.\n"
+            "Moon 가명화 자체는 GNU AGPL-3.0 으로 배포합니다(LICENSE 파일).\n"
             "Third-party software notices.\n")
     body = [f"{'=' * 78}\n{title}\n{'=' * 78}\n\n" + "\n\n".join(texts)
             for title, texts in sections()]
