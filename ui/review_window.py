@@ -19,6 +19,8 @@ PARTIAL_NOTICE = "일부만 가리면 수식·숨은 위치의 같은 값은 남
 SCAN_MESSAGE = "스캔 쪽은 다음 단계에서 쪽 그림으로 확인합니다."
 NOTHING = "찾은 개인정보가 없습니다. 파일을 직접 확인하세요."
 PDF_NOTICE = "PDF는 가리기만 합니다."
+SAME_VALUE = "이미 다른 값의 가명입니다. 다른 값을 적으세요."
+IN_TEXT = "문서에 이미 있는 글자입니다. 원문으로 되돌릴 때 그 글자도 함께 바뀔 수 있습니다."
 REAL_VALUE = "문서에 있는 실제 값입니다. 다른 값을 적으세요."
 
 
@@ -104,11 +106,13 @@ class ReviewWindow(ctk.CTkToplevel):
             self.tree.heading(key, text=title)
             self.tree.column(key, width=int(width * scale), stretch=stretch,
                              anchor="center" if key == "count" else "w")
-        scroll = ctk.CTkScrollbar(frame, orientation="vertical", command=self.tree.yview, height=100)
+        scroll = ctk.CTkScrollbar(frame, orientation="vertical", command=self._scroll, height=100)
         self.tree.pack(side="left", fill="both", expand=True)
         theme.auto_scroll(self.tree, scroll)
         self.tree.bind("<ButtonRelease-1>", self._clicked)
         self.tree.bind("<space>", self._space)
+        self.tree.bind("<MouseWheel>", lambda e: self._leave_edit())
+        self.tree.bind("<Configure>", lambda e: self._leave_edit())
         self.tree.bind("<F2>", lambda e: self.edit(self.tree.focus()))
         self.tree.bind("<<TreeviewOpen>>", lambda e: self.expand(self.tree.focus()))
         ctk.CTkLabel(right, text="줄을 누르면 바꿀지 정합니다. ☑ 바꿈 · ☐ 남김      바꿀 값 칸을 누르거나 F2를 누르면 고칩니다.",
@@ -130,7 +134,9 @@ class ReviewWindow(ctk.CTkToplevel):
             self.select_file(int(picked[0]))
 
     def select_file(self, index):
-        self.commit_edit()
+        if not self.commit_edit():
+            self.files.selection_set(str(self.current))
+            return
         self.current = index
         review = self.reviews[index]
         review.visited = True
@@ -256,13 +262,13 @@ class ReviewWindow(ctk.CTkToplevel):
     # ───────────────────────── 바꿀 값 고치기 ─────────────────────────
     def edit(self, row):
         """바꿀 값 칸 위에 입력 칸을 놓습니다."""
-        self.commit_edit()
-        if row not in self.rows or self.rows[row][1] is not None:
+        if not self.commit_edit() or row not in self.rows or self.rows[row][1] is not None:
             return
         review = self.reviews[self.current]
         if not review.can_edit():
             self.notice.configure(text=PDF_NOTICE)
             return
+        self.tree.see(row)
         box = self.tree.bbox(row, "new")
         if not box:
             return
@@ -281,28 +287,56 @@ class ReviewWindow(ctk.CTkToplevel):
             entry, self.editor = self.editor[0], None
             entry.destroy()
 
-    def commit_edit(self):
-        if not self.editor:
-            return
-        (entry, group), review = self.editor, self.reviews[self.current]
-        text = entry.get()
-        self.cancel_edit()
-        if text == review.new_text(group):
-            return
+    def _leave_edit(self):
+        """목록이 움직이면 입력 칸을 닫습니다. 받을 수 없는 값은 버립니다."""
+        if not self.commit_edit():
+            self.cancel_edit()
+
+    def _scroll(self, *args):
+        self._leave_edit()
+        self.tree.yview(*args)
+
+    def _refusal(self, group, text):
+        """적은 값을 받을 수 없는 까닭. 받을 수 있으면 빈 글자."""
         typed = compact(text)
-        if any(len(value) > 1 and value in typed
-               for r in self.reviews for value in (compact(g.value) for g in r.groups)):
-            self.notice.configure(text=REAL_VALUE)
-            return
+        for review in self.reviews:
+            for other in review.groups:
+                value = compact(other.value)
+                if len(value) > 1 and value in typed:
+                    return REAL_VALUE
+                if value != compact(group.value) and review.can_edit() \
+                        and typed and compact(review.new_text(other)) == typed:
+                    return SAME_VALUE
+        return ""
+
+    def commit_edit(self):
+        """적은 값을 반영합니다. 받을 수 없으면 입력 칸을 그대로 두고 False."""
+        if not self.editor:
+            return True
+        (entry, group), review = self.editor, self.reviews[self.current]
+        text = entry.get().strip()
+        if text == review.new_text(group):
+            self.cancel_edit()
+            return True
+        refusal = self._refusal(group, text)
+        if refusal:
+            self.notice.configure(text=refusal)
+            return False
+        self.cancel_edit()
         review.override(group, text)
         self._mark()
         for row, (other, spot) in self.rows.items():
             if spot is None:
                 self.tree.set(row, "new", review.new_text(other))
+        if text and any(text in unit.text for r in self.reviews if r.job.document
+                        for unit in r.job.document.units.values()):
+            self.notice.configure(text=IN_TEXT)
+        return True
 
     # ───────────────────────── 마침 ─────────────────────────
     def accept(self):
-        self.commit_edit()
+        if not self.commit_edit():
+            return
         unseen = [[g for g in r.zone(MAYBE) if g.state is not True]
                   for r in self.reviews if not r.visited and not r.job.skipped]
         unseen = [groups for groups in unseen if groups]

@@ -1,8 +1,12 @@
 """작은 창들: 사용자 사전, 프로그램 정보."""
 import webbrowser
+from tkinter import messagebox
 
 import customtkinter as ctk
 
+from core.model import Options
+from core.normalize import compact
+from core.replacer import Replacer, split_word
 from core.settings import split_words
 from core.version import APP_NAME, SOURCE_URL, VERSION, resource_path
 from ui import theme
@@ -35,7 +39,14 @@ class WordsWindow(ctk.CTkToplevel):
         self.after(100, self.grab_set)
 
     def save(self):
-        self.options.add_words = split_words(self.boxes[0].get("1.0", "end"))
+        words = split_words(self.boxes[0].get("1.0", "end"))
+        usable = Replacer(Options(add_words=words)).words
+        wrong = [w for w in words if split_word(w)[1] and compact(split_word(w)[0]) not in usable]
+        if wrong:
+            messagebox.showwarning("사용자 사전", "바꿀 말에 바꿀 단어가 들어 있으면 쓸 수 없습니다.\n\n"
+                                   + "\n".join(wrong[:5]), parent=self)
+            return
+        self.options.add_words = words
         self.options.exclude_words = split_words(self.boxes[1].get("1.0", "end"))
         self.saved()
         self.destroy()

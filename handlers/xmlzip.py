@@ -36,6 +36,33 @@ def sibling_tag(element, name):
     return element.tag.rsplit("}", 1)[0] + "}" + name if "}" in element.tag else name
 
 
+# 이미 바꾼 글자를 다시 찾지 않도록, 저장 준비가 끝날 때까지 문서에서 쓰지 않는 글자 영역(16번 평면)에 옮겨 둡니다.
+_HIDDEN = re.compile("[\U00100000-\U0010fffd]")
+
+
+def hide(text):
+    return "".join(c if c.isspace() or ord(c) > 0xffff else chr(0x100000 + ord(c)) for c in text)
+
+
+def show(text):
+    return _HIDDEN.sub(lambda m: chr(ord(m.group()) - 0x100000), text)
+
+
+class HidingSweeper:
+    """바꾼 글자를 숨겨서 돌려주는 Sweeper."""
+
+    def __init__(self, sweeper):
+        self.find, self._spans = sweeper.find, sweeper.spans
+
+    def spans(self, text):
+        return [(start, end, hide(new), method) for start, end, new, method in self._spans(text)]
+
+    def text(self, text):
+        for start, end, new, _ in reversed(self.spans(text)):
+            text = text[:start] + new + text[end:]
+        return text
+
+
 class Package:
     def __init__(self, path):
         try:
@@ -72,6 +99,21 @@ class Package:
 
     def touch(self, name):
         self.dirty.add(name)
+
+    def reveal(self):
+        """hide() 로 숨긴 글자를 되돌립니다."""
+        for name in self.dirty:
+            root = self.xml(name)
+            for element in root.iter() if root is not None else ():
+                if not isinstance(element.tag, str):
+                    continue
+                for key, value in element.attrib.items():
+                    if _HIDDEN.search(value):
+                        element.set(key, show(value))
+                for where in ("text", "tail"):
+                    value = getattr(element, where)
+                    if value and _HIDDEN.search(value):
+                        setattr(element, where, show(value))
 
     def replace(self, name, data):
         self.data[name] = data

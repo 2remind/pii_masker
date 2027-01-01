@@ -9,8 +9,8 @@ from core.data import has_surname
 from core.model import Cell, Document, TextUnit
 from core.patterns_util import parse_date
 from handlers.base import UNREADABLE_NOTICE, BaseHandler, HandlerError
-from handlers.xmlzip import (Package, Segments, child, children, iter_local, local,
-                             sibling_tag, sweep_tree, tree_strings)
+from handlers.xmlzip import (HidingSweeper, Package, Segments, child, children, hide, iter_local,
+                             local, show, sibling_tag, sweep_tree, tree_strings)
 
 _DATE_FORMAT_IDS = set(range(14, 18)) | {22} | set(range(27, 37)) | set(range(50, 59))
 _REF = re.compile(r"([A-Z]+)(\d+)")
@@ -353,6 +353,7 @@ class XlsxHandler(BaseHandler):
 
     # ───────────────────────── 쓰기 ─────────────────────────
     def apply(self, detections, sweeper):
+        sweeper = HidingSweeper(sweeper)
         by_unit = {}
         for d in detections:
             if d.selected:
@@ -361,7 +362,7 @@ class XlsxHandler(BaseHandler):
         frozen = self._freeze_formulas(by_unit)
         for uid, items in by_unit.items():
             part, target = self.targets[uid]
-            spans = [(d.start, d.end, d.replacement) for d in items]
+            spans = [(d.start, d.end, hide(d.replacement)) for d in items]
             text = self.document.units[uid].text
             whole = self._fully_masked(text, items)
             if isinstance(target, _NumberCell):
@@ -391,6 +392,7 @@ class XlsxHandler(BaseHandler):
             self._normalize_pivot_items(by_unit, sweeper)
         self._rename_sheets(sweeper)
         self._sweep(sweeper)
+        self.package.reveal()
         self._unique_pivot_items()
         self._match_table_headers()
         self._remove_thumbnail()
@@ -495,12 +497,12 @@ class XlsxHandler(BaseHandler):
         if formula is not None:
             return      # 저장값은 _reset_formulas 에서 지웁니다.
         if target.is_date:
-            date = parse_date(text)
+            date = parse_date(show(text))
             if date:
-                value.text = str((date - self.epoch).days)
+                value.text = hide(str((date - self.epoch).days))
                 return
-        elif re.fullmatch(r"[1-9]\d{0,14}", text):
-            value.text = text
+        elif re.fullmatch(r"[1-9]\d{0,14}", show(text)):
+            value.text = hide(show(text))
             return
         self._set_inline(cell, text)
 
@@ -624,7 +626,7 @@ class XlsxHandler(BaseHandler):
         renames = {}
         for sheet in sheets:
             old = sheet.get("name", "")
-            new = re.sub(r"[\[\]:*?/\\]", "○", sweeper.text(old))[:31]
+            new = re.sub(r"[\[\]:*?/\\]", "○", show(sweeper.text(old)))[:31]
             if new == old:
                 continue
             candidate, number = new, 1
@@ -632,8 +634,8 @@ class XlsxHandler(BaseHandler):
                 number += 1
                 candidate = f"{new[:27]}({number})"
             taken.add(candidate.lower())
-            sheet.set("name", candidate)
-            renames[old] = candidate
+            sheet.set("name", hide(candidate))
+            renames[old] = hide(candidate)
         if not renames:
             return
         self.package.touch("xl/workbook.xml")

@@ -48,12 +48,10 @@ def test_given_name_follows_full_name():
 
 @pytest.mark.parametrize("type_,text,pattern", [
     ("name", "김", r"[가-힣]"),
-    ("birth", "90년생", r"\d\d년생"),
-    ("birth", "1990.3.", r"\d{4}\.\d{1,2}\."),
-    ("birth", "3월 2일", r"\d{1,2}월 \d{1,2}일"),
     ("quasi", "3학년 2반", r"[12]학년 ([13-9]|10)반"),
     ("quasi", "5학년", r"[46]학년"),
     ("quasi", "15세", r"1[2-46-8]세"),
+    ("quasi", "3", r"[12]"),
 ])
 def test_values_that_used_to_be_masked(type_, text, pattern):
     import re

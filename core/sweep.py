@@ -27,7 +27,7 @@ class Sweeper:
     """문서 하나에서 '어디에 있든 바꿔야 하는' 원문 목록.
     사용자가 한 곳이라도 남기기로 한 원문과, 가리지 않을 단어 안의 글자는 건드리지 않습니다."""
 
-    def __init__(self, detections, replacer, options, extra_names=()):
+    def __init__(self, detections, replacer, options, extra_names=(), allowed=None):
         threshold = LEVELS[options.level]
         kept = {value_key(d.type, d.original) for d in detections
                 if not d.selected and (d.decided or d.confidence >= threshold)}
@@ -36,12 +36,14 @@ class Sweeper:
         names = {d.original for d in selected if d.type == "name"}
         if "name" in options.enabled:
             names |= {n for n in extra_names if ("name", name_key(n)) not in kept}
-        values = [(d.type, d.original) for d in selected if d.type in DISTINCT_TYPES]
+        values = [(d.type, d.original) for d in selected if d.type in DISTINCT_TYPES
+                  and not (d.type == "address" and "pseudo" in (allowed or METHODS)
+                           and replacer.keeps_region(d.original))]
         self.targets = search_patterns(names, values, options.given_name_only)
         self.excluded = [word_pattern(w) for w in options.exclude_words if w.strip()]
         self.keep = _keep_pattern(detections)
         self.replacer = replacer
-        self.allowed = None
+        self.allowed = allowed
 
     def find(self, text):
         """(시작, 끝, 유형) 목록. 겹치면 긴 것을 고릅니다."""

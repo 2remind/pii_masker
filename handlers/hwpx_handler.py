@@ -8,8 +8,8 @@ from PIL import Image
 from core.data import has_surname
 from core.model import Cell, Document, TextUnit
 from handlers.base import UNREADABLE_NOTICE, BaseHandler, HandlerError
-from handlers.xmlzip import (Package, Segments, child, children, iter_local, local,
-                             sibling_tag, sweep_tree, tree_strings)
+from handlers.xmlzip import (HidingSweeper, Package, Segments, child, children, hide, iter_local,
+                             local, sibling_tag, sweep_tree, tree_strings)
 
 # <hp:t> 안에서 글자 구실을 하는 요소
 _SPECIAL = {"tab": "\t", "lineBreak": "\n", "nbSpace": " ", "fwSpace": "　",
@@ -175,6 +175,7 @@ class HwpxHandler(BaseHandler):
 
     # ───────────────────────── 쓰기 ─────────────────────────
     def apply(self, detections, sweeper):
+        sweeper = HidingSweeper(sweeper)
         by_unit = {}
         for d in detections:
             if d.selected:
@@ -184,7 +185,7 @@ class HwpxHandler(BaseHandler):
         shading = {}            # 문단 -> 최종 글자 위치의 가릴 범위
         for uid, items in by_unit.items():
             part, paragraph, segments = self.targets[uid]
-            segments.replace([(d.start, d.end, d.replacement) for d in items])
+            segments.replace([(d.start, d.end, hide(d.replacement)) for d in items])
             self.package.touch(part)
             if paragraph is None:
                 continue
@@ -201,6 +202,7 @@ class HwpxHandler(BaseHandler):
         if self.options.clean_doc_info:
             self._clean_doc_info()
         self._sweep(sweeper)
+        self.package.reveal()
         self._rebuild_preview()
 
     def _black_style(self, base):

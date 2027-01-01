@@ -14,7 +14,7 @@ from tkinterdnd2 import DND_FILES, TkinterDnD
 from core.job import BatchJob, list_review
 from core.model import type_label
 from core.pipeline import CANCELLED, FAILED, handler_class
-from core.replacer import Replacer
+from core.replacer import Replacer, is_masked
 from core.report import read_mapping, write_mapping, write_report
 from core.restore import RESTORED, RestoreJob
 from core.settings import load_settings, save_settings, valid_suffix
@@ -382,7 +382,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             messagebox.showerror("대응표", "대응표가 아니거나 읽을 수 없는 파일입니다.", parent=self)
             return
         self.mapping_entries = entries
-        self.options_panel.show_mapping(f"{os.path.basename(path)} · {len(entries)}건")
+        self.options_panel.show_mapping(f"{os.path.basename(path)} · {sum(not is_masked(e[2]) for e in entries)}건")
 
     def clear_mapping(self):
         if not self.running:
@@ -424,7 +424,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
 
     def _restored(self, results, skipped):
         saved = sum(r.status == RESTORED for r in results)
-        text = f"되돌림: {saved}개 저장"
+        text = f"{'취소됨' if self.job.cancelled else '되돌림'}: {saved}개 저장"
         if saved < len(results):
             text += f", {len(results) - saved}개는 줄을 두 번 눌러 확인하세요"
         self.set_status(text + ". 결과 파일에는 실제 개인정보가 있습니다.")

@@ -116,10 +116,8 @@ def _remaining(cls, path, options, sweeper):
 
 def _sweeper(job, replacer):
     handler = job.handler
-    sweeper = Sweeper(job.detections, replacer, job.options, handler.extra_names)
-    if len(handler.allowed_methods) == 1:
-        sweeper.allowed = handler.allowed_methods
-    return sweeper
+    allowed = handler.allowed_methods if len(handler.allowed_methods) == 1 else None
+    return Sweeper(job.detections, replacer, job.options, handler.extra_names, allowed)
 
 
 def _confirm_scans(job, replacer, page_review):
@@ -158,7 +156,7 @@ def _candidates(job, sweeper):
 def _finish(job, replacer, out_dir, suffix):
     result, handler, options = job.result, job.handler, job.options
     selected = [d for d in job.detections if d.selected]
-    replacer.prepare(job.detections)
+    replacer.prepare(job.detections, handler.extra_names)
     fallbacks = replacer.assign(selected, handler.allowed_methods)
     sweeper = _sweeper(job, replacer)
     stem, extension = os.path.splitext(os.path.basename(result.path))
@@ -202,7 +200,8 @@ def _finish(job, replacer, out_dir, suffix):
     if fallbacks:
         result.warnings.append(f"가명을 만들지 못해 가린 값 {fallbacks}건")
     if replacer.dropped:
-        result.warnings.append("이전 대응표의 가명 일부가 문서의 실제 이름과 같아 새로 만들었습니다.")
+        result.warnings.append("정해 둔 가명 일부에 문서의 실제 이름이 들어 있어 새로 만들었습니다.")
+        replacer.dropped = False
     if sweeper.find(stem):
         result.warnings.append("파일 이름에 개인정보가 들어 있습니다. 이름을 바꿔 주세요.")
     result.status = WARNING if result.warnings else DONE
