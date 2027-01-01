@@ -81,13 +81,12 @@ https://github.com/2remind/pii_masker/releases/tag/v3.0.0
 
 ## 10. 제출 전 확인
 
-### 3.0.0 업데이트 제출 전
+### 3.0.0 업데이트 (2027-01-01 제출)
 
-- [ ] Windows에서 전체 시험, 새 화면 사진 2장
-- [ ] 커밋·푸시한 코드에서 `build_all.bat`
-- [ ] GitHub v3.0.0 릴리즈 게시(AGPL 소스 공개)
-- [ ] 블로그 방침 페이지(`/privacy/pii-masker/`)가 열리는지 확인
-- [ ] 파트너센터 '제품 이름 관리'의 이름을 Moon 가명화로 바꾸고 방침·웹사이트·지원 주소 변경
+- [x] 전체 시험 413개, 새 화면 사진 2장, Python 3.13(Tk 8.6)에서 `build_all`, 점검용 MSIX 설치 점검
+- [x] GitHub v3.0.0 릴리즈, 블로그 방침 페이지(`/privacy/pii-masker/`)
+- [x] `msstore publish <msix 파일> -id 9PLCQ96STR5H --noCommit` → 문구·화면 사진 갱신 → `msstore submission publish`
+- [ ] 게시 확인, 블로그 소개·변경 이력 반영
 
 - [x] 제품 이름 예약(2026-12-20, 3개월 안에 제출해야 유지), `msix/identity.json` 입력
 - [x] `review-first`를 `main`에 병합(2026-12-20)
