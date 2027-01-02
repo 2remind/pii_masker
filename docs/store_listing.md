@@ -13,9 +13,9 @@
 | 판매 시장 | 대한민국 |
 | 검색 기능 | 공개 (스토어에서 검색됨) |
 | 지원 언어 | 한국어 |
-| 지원 연락처 | https://blog.2remind.workers.dev/privacy/moon-pseudonym/#contact |
-| 웹사이트 | https://blog.2remind.workers.dev/programs/moon-pseudonym/ |
-| 개인정보처리방침 URL | https://blog.2remind.workers.dev/privacy/moon-pseudonym/ |
+| 지원 연락처 | https://tworemind.com/privacy/moon-pseudonym/#contact |
+| 웹사이트 | https://tworemind.com/programs/moon-pseudonym/ |
+| 개인정보처리방침 URL | https://tworemind.com/privacy/moon-pseudonym/ |
 | 개인정보 접근·수집·전송 질문 | 예(사용자가 고른 문서를 읽으므로). 방침 URL을 함께 낸다 |
 | 키워드 (최대 7개) | 개인정보, 비식별화, 가명처리, 마스킹, 엑셀, 한글, PDF |
 
@@ -111,8 +111,8 @@ https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.1
 
 파트너센터에서 Submission 5을 인증에 제출했다. 바꾼 것은 속성의 주소 3칸뿐이다.
 
-- 개인정보처리방침: https://blog.2remind.workers.dev/privacy/moon-pseudonym/
-- 웹 사이트: https://blog.2remind.workers.dev/programs/moon-pseudonym/
-- 지원 연락처: https://blog.2remind.workers.dev/privacy/moon-pseudonym/#contact
+- 개인정보처리방침: https://tworemind.com/privacy/moon-pseudonym/
+- 웹 사이트: https://tworemind.com/programs/moon-pseudonym/
+- 지원 연락처: https://tworemind.com/privacy/moon-pseudonym/#contact
 
 대시보드 이름은 앱 이름 관리에서 Moon 이름으로 바꿨다.
