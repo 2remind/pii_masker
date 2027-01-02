@@ -1,4 +1,4 @@
-"""아이콘 만들기: 먹줄로 가린 문서. pii_masker.ico와 images/icon.png를 만든다.
+"""아이콘 만들기: 초승달과 가면을 쓴 문서. moon_pseudonym.ico와 images/icon.png를 만든다.
 원본은 같은 폴더의 icon_large.svg(32칸, 32px 이상)와 icon_small.svg(16칸, 24px 이하)이다.
 사용: python tools/make_icon.py  (Pillow와 PyMuPDF 필요)"""
 import os
@@ -22,7 +22,7 @@ def draw(size):
 
 def main():
     frames = [draw(size) for size in SIZES]
-    frames[-1].save(os.path.join(ROOT, "pii_masker.ico"), format="ICO", sizes=[(s, s) for s in SIZES], append_images=frames[:-1])
+    frames[-1].save(os.path.join(ROOT, "moon_pseudonym.ico"), format="ICO", sizes=[(s, s) for s in SIZES], append_images=frames[:-1])
     draw(1024).save(os.path.join(ROOT, "images", "icon.png"))   # 스토어(MSIX) 아이콘의 원본
 
 

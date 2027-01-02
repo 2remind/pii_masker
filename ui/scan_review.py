@@ -24,7 +24,7 @@ class ScanReviewWindow(ctk.CTkToplevel):
     def __init__(self, parent, path, views, finish):
         super().__init__(parent)
         self.title(f"스캔 쪽 확인 — {os.path.basename(path)}")
-        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
+        self.iconbitmap(resource_path("moon_pseudonym.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("1000x820")
         self.minsize(720, 520)
         self.views = views

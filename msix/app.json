@@ -1,5 +1,5 @@
 {
-  "exe": "pii_masker.exe",
+  "exe": "moon_pseudonym.exe",
   "display_name": "Moon 가명화",
   "description": "엑셀·한글 문서의 개인정보를 가명으로 바꾸고 PDF는 가리는 프로그램",
   "test_name": "PiiMasker.LocalTest",
@@ -7,5 +7,5 @@
   "icon": "images/icon.png",
   "version_file": "core/version.py",
   "version_pattern": "^VERSION = \"([^\"]+)\"",
-  "msix_name": "pii_masker-{version}"
+  "msix_name": "moon_pseudonym-{version}"
 }

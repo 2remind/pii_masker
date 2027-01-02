@@ -12,7 +12,7 @@ def test_manifest_is_valid_xml_with_four_part_version():
     xml = build_manifest(ident, VERSION)
     node = minidom.parseString(xml.encode("utf-8")).getElementsByTagName("Identity")[0]
     assert node.getAttribute("Version") == msix_version(VERSION) == VERSION + ".0"
-    assert 'Executable="pii_masker.exe"' in xml
+    assert 'Executable="moon_pseudonym.exe"' in xml
 
 
 def test_unwritable_program_folder_uses_appdata(monkeypatch, tmp_path):

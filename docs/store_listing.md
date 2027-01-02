@@ -48,18 +48,15 @@
 
 ■ 오픈소스
 이 프로그램은 GNU AGPL-3.0 으로 배포하는 자유 소프트웨어입니다. 이 버전의 소스코드:
-https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.0
+https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.1
 
 ## 4. 새로운 기능
 
-> • 이름이 Moon 가명화로 바뀌고 아이콘도 새로 그렸습니다.
-> • 가명화가 기본입니다. 검토 창에서 바뀔 값을 미리 보고 고칠 수 있습니다.
-> • 성을 뺀 이름도 같은 사람의 가명을 따르고, 조사(은/는, 이/가)가 어긋나지 않습니다.
-> • 이전 대응표를 불러와 같은 가명을 이어 쓰고, 대응표로 원문을 되돌릴 수 있습니다.
+> • 아이콘을 새로 바꿨습니다. 기능은 같습니다.
 
 ## 5. 추가 사용 조건 (License terms)
 
-> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.0
+> 이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 사용 허가됩니다. 전문: https://www.gnu.org/licenses/agpl-3.0.html 소스코드: https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.1
 
 저작권 표시: `© 2026 2remind`
 

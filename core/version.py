@@ -3,7 +3,7 @@ import os
 import sys
 
 APP_NAME = "Moon 가명화"
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 SOURCE_URL = "https://github.com/2remind/moon_pseudonym"
 
 

@@ -8,12 +8,12 @@
 ## Key Files
 | File | 설명 |
 |---|---|
-| `pii_masker.py` | 진입점. 버전은 `core/version.py` |
+| `moon_pseudonym.py` | 진입점. 버전은 `core/version.py` |
 | `build.bat` | PyInstaller 빌드(`data` 폴더를 함께 묶음) |
 | `build_all.bat`, `tools/build_all.py` | 필요한 도구를 확인한 뒤 exe와 스토어 MSIX를 한 번에 만듦. 끝나면 `dist\`에는 exe만, `dist\msix\`에는 `.msix`만 남기고 나머지는 `build\leftover\`로 옮김. 인증서 등록·스토어 제출은 하지 않음 |
 | `tools/build_all.py`, `tools/make_msix.py`의 원본 | `dev` 저장소의 `# build`. 여기의 복사본은 직접 고치지 않음. 앱마다 다른 MSIX 값(이름·exe·아이콘·버전 파일·함께 넣는 파일)은 `msix/app.json` |
 | `msix/identity.json` | 스토어 제품 ID(파트너센터 값과 같아야 함) |
-| `pii_masker.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성). SVG 원본은 `dev`의 `# build/moon_icons.py`로 만듦 |
+| `moon_pseudonym.ico` | exe·창 아이콘(`tools/make_icon.py`가 생성). SVG 원본은 `dev`의 `# build/moon_icons.py`로 만듦 |
 | `pytest.ini` | pytest 설정 |
 | `requirements.txt` | 실행·시험·빌드 의존성 |
 | `LICENSE`, `THIRD_PARTY_NOTICES.txt` | AGPL-3.0, 오픈소스 고지(`tools/make_notices.py`가 생성, exe에 묶음) |
@@ -55,5 +55,5 @@
 
 - 작업 지침은 프로젝트 지침과, 로컬 PC 작업은 상위 작업 폴더의 `CLAUDE.md`(공통 지침, 별도 저장소)를 따릅니다.
 - GitHub 릴리즈는 소스를 푸시한 뒤 그 커밋에서 빌드한 exe를 초안 릴리즈에 올리고 게시합니다.
-- 릴리즈 파일 이름은 `pii_masker_v버전.exe`입니다.
+- 릴리즈 파일 이름은 `moon_pseudonym_v버전.exe`입니다.
 - 공개 저장소입니다. 시험 자료에는 가상 데이터만 씁니다.

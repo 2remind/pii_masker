@@ -39,7 +39,7 @@ class ReviewWindow(ctk.CTkToplevel):
     def __init__(self, parent, reviews, number, finish):
         super().__init__(parent)
         self.title("검토" + (f" ({number}번째 묶음)" if number else ""))
-        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
+        self.iconbitmap(resource_path("moon_pseudonym.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("1100x680")
         self.minsize(900, 520)
         self.reviews = reviews

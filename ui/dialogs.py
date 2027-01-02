@@ -18,7 +18,7 @@ class WordsWindow(ctk.CTkToplevel):
     def __init__(self, parent, options, saved):
         super().__init__(parent)
         self.title("사용자 사전")
-        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
+        self.iconbitmap(resource_path("moon_pseudonym.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("620x460")
         self.options, self.saved = options, saved
         bar = ctk.CTkFrame(self, fg_color="transparent")
@@ -64,7 +64,7 @@ class InfoWindow(ctk.CTkToplevel):
     def __init__(self, parent):
         super().__init__(parent)
         self.title("프로그램 정보")
-        self.iconbitmap(resource_path("pii_masker.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
+        self.iconbitmap(resource_path("moon_pseudonym.ico"))   # 안 정하면 CustomTkinter 기본 아이콘이 뜹니다.
         self.geometry("720x520")
         ctk.CTkLabel(self, text=self.ABOUT, justify="left", anchor="w").pack(
             fill="x", padx=14, pady=(12, 6))

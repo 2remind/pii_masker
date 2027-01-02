@@ -78,7 +78,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.messages = queue.Queue()
 
         self.title(f"{APP_NAME} v{VERSION}")
-        ico = resource_path("pii_masker.ico")
+        ico = resource_path("moon_pseudonym.ico")
         self.iconbitmap(default=ico)   # 창 클래스 아이콘. 없으면 작업 표시줄에 Tk 깃털이 남습니다.
         self.after(500, self.iconbitmap, ico)   # 창이 뜬 뒤 WM_SETICON을 다시 보내야 작업 표시줄이 새로 읽습니다.
         self.geometry("1180x760")
