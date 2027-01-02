@@ -106,3 +106,13 @@ https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.1
 ## 11. 게시된 뒤
 
 - `README.md`의 '다운로드 및 설치 방법'을 스토어 기준(`https://apps.microsoft.com/detail/<store_id>`)으로 고친다.
+
+## 스토어 주소 변경 제출 (2027-01-02)
+
+파트너센터에서 Submission 5을 인증에 제출했다. 바꾼 것은 속성의 주소 3칸뿐이다.
+
+- 개인정보처리방침: https://blog.2remind.workers.dev/privacy/moon-pseudonym/
+- 웹 사이트: https://blog.2remind.workers.dev/programs/moon-pseudonym/
+- 지원 연락처: https://blog.2remind.workers.dev/privacy/moon-pseudonym/#contact
+
+대시보드 이름은 앱 이름 관리에서 Moon 이름으로 바꿨다.
