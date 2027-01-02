@@ -85,6 +85,12 @@ https://github.com/2remind/moon_pseudonym/releases/tag/v3.0.1
 - [x] `msstore publish <msix 파일> -id 9PLCQ96STR5H --noCommit` → 문구·화면 사진 갱신 → `msstore submission publish`
 - [ ] 게시 확인, 블로그 소개·변경 이력 반영
 
+### 3.0.1 업데이트 (2027-01-02 제출)
+
+- [x] 전체 시험 416개, 점검용 MSIX 업데이트 설치 점검(3.0.0 설정 이전)
+- [x] GitHub v3.0.1 릴리즈, `msstore`로 패키지·문구·화면 사진 제출
+- [ ] 게시 확인(스토어 제목 포함), 블로그 반영, 파트너센터의 지원·웹사이트·방침 주소를 새 블로그 주소로 변경
+
 - [x] 제품 이름 예약(2026-12-20, 3개월 안에 제출해야 유지), `msix/identity.json` 입력
 - [x] `review-first`를 `main`에 병합(2026-12-20)
 - [x] 커밋·푸시한 코드에서 `build.bat` → `python tools/make_msix.py`
