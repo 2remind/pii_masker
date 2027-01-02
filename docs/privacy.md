@@ -33,6 +33,4 @@ Microsoft Store로 설치한 경우 앱을 제거하면 `config.json`이 함께 
 
 ## 5. 문의
 
-<https://github.com/2remind/moon_pseudonym/issues>
-
-이슈는 누구나 볼 수 있으므로 개인정보가 든 문서나 화면은 올리지 마세요.
+사용 중 불편한 점, 오류 제보, 개인정보 관련 문의와 요청은 이메일([2remind@kakao.com](mailto:2remind@kakao.com))로 보내 주세요. 이름 등 개인정보는 보내지 마세요.
