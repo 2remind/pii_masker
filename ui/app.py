@@ -3,6 +3,7 @@ import copy
 import gc
 import os
 import queue
+import shutil
 import sys
 import threading
 import tkinter as tk
@@ -38,8 +39,19 @@ def default_config_path():
     base = os.path.dirname(os.path.abspath(here))
     if _writable(base):
         return os.path.join(base, "config.json")
-    return os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")),
-                        "pii_masker", "config.json")
+    root = os.environ.get("APPDATA", os.path.expanduser("~"))
+    new = os.path.join(root, "moon_pseudonym", "config.json")
+    old = os.path.join(root, "pii_masker", "config.json")
+    if os.path.exists(new) or not os.path.exists(old):
+        return new
+    # 3.0.0까지의 설정을 복사한다(지우지 않는다). 다 복사한 뒤 이름을 바꾸므로 반쪽 파일은 쓰이지 않는다.
+    try:
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        shutil.copyfile(old, new + ".tmp")
+        os.replace(new + ".tmp", new)
+    except OSError:
+        return old
+    return new
 
 
 def _writable(folder):
